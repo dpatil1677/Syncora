@@ -52,7 +52,7 @@ export function Field({ label, error, hint, as: Control = 'input', className, ch
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={note ? `${id}-note` : undefined}
-        className={clsx('control w-full', Control === 'textarea' && 'py-2.5')}
+        className={clsx('control w-full', Control === 'textarea' && 'py-2.5', props.type === 'file' && 'py-3')}
         {...props}
       >
         {children}

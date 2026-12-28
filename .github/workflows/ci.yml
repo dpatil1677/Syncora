@@ -21,9 +21,9 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm audit --omit=dev --audit-level=high
-      - run: npm test -- --coverage
-      - name: API documentation is up to date
-        run: npm run docs:api -w server && git diff --exit-code docs/enterprise-audit/API_DOCUMENTATION.md
+      - run: npm test -w server -- --coverage
+      - name: Generated documentation is up to date
+        run: npm run docs:api -w server && git diff --exit-code docs/enterprise-audit
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 15

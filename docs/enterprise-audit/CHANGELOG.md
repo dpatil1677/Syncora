@@ -1,0 +1,33 @@
+# Changelog
+
+## Enterprise audit, December 2026
+
+### Changed in a way that affects API clients
+
+- `POST /auth/verify-email` now needs `password` as well as `token`, and answers with a session. The web app is updated. Links sent earlier still work.
+- `POST /auth/login` answers `{ "secondStep": true }` instead of a session when the account has two-step verification and no `code` was sent.
+- Requests during a database outage answer 503 `UNAVAILABLE` instead of 500.
+
+Nothing else was removed or renamed.
+
+### Added
+
+- Two-step verification with recovery codes, and an organization setting that requires it
+- Lead import from CSV
+- Work handover when someone leaves or changes role
+- Search across everything (⌘K or Ctrl+K)
+- CSV export of 10 lists, and the `data.export` permission. Sales executives and employees do not have it
+- Audit log filters
+- Warnings when two people edit the same record: optional `If-Match` header, `version` on records
+- An error page that keeps the rest of the app working, and proper "page not found" pages
+- JSON logs with request IDs
+- `npm run backup`, `restore`, `ops-check`, `reset-two-step`, `docs:api`, `lint` and `test:e2e`
+- Browser tests, lint rules and a GitHub Actions workflow
+
+### Fixed
+
+BUG-001 to BUG-007. See [BUG_TRACKER.md](BUG_TRACKER.md).
+
+### Improved
+
+- The main script is 20% smaller, because pages load when opened.

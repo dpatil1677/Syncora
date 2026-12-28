@@ -1,5 +1,6 @@
 // Lists every API route with the permissions it checks, read from the source.
 // `npm run docs:api` writes docs/enterprise-audit/API_DOCUMENTATION.md, and the tests sweep the same list.
+import { ALL_PERMISSIONS, PERMISSIONS, SYSTEM_ROLES } from '../src/core/permissions.js';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -115,5 +116,23 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     lines.push('');
   }
   writeFileSync(at('../../docs/enterprise-audit/API_DOCUMENTATION.md'), lines.join('\n'));
-  console.log(`Documented ${routes.length} routes.`);
+  const roles = Object.values(SYSTEM_ROLES);
+  const matrix = [
+    '# Roles and permissions',
+    '',
+    `Generated from \`server/src/core/permissions.js\` by \`npm run docs:api -w server\`. ${ALL_PERMISSIONS.length} permissions, ${roles.length} built-in roles. Do not edit by hand.`,
+    '',
+    `| Permission | Allows | ${roles.map((r) => r.name).join(' | ')} |`,
+    `|---|---|${roles.map(() => ':-:').join('|')}|`,
+    ...ALL_PERMISSIONS.map((p) => `| \`${p}\` | ${PERMISSIONS[p].label} | ${roles.map((r) => (r.permissions.includes(p) ? 'Yes' : '–')).join(' | ')} |`),
+    '',
+    '- **Custom roles** hold any set of these. Nobody can grant a permission they do not have.',
+    '- **Reach:** a permission opens the pages. Within them, people without the wider permission (`crm.all`, `erp.projects.all`, `hr.manage`) see only records that are theirs. Anything else answers 404.',
+    '- **Separation of duties:** nobody approves their own expense, leave or payroll, or sets their own salary, unless no one else can.',
+    '- **Platform super admin** is separate from every organization role. It lists organizations and can suspend or reactivate them, and cannot open their records.',
+    '- **Proof:** `tests/route-sweep.test.js` calls every route signed out and as each role, and fails if a new route is left unguarded.',
+    '',
+  ];
+  writeFileSync(at('../../docs/enterprise-audit/ROLE_PERMISSION_MATRIX.md'), matrix.join('\n'));
+  console.log(`Documented ${routes.length} routes and ${roles.length} roles.`);
 }

@@ -70,7 +70,7 @@ Before each release, Render runs `npm run check -w server`. It checks the settin
    ```bash
    npm run check -w server -- --email you@example.com
    ```
-3. Register your company on the site and confirm your email address.
+3. Register your company on the site, then open the link in the email and enter your password to confirm it.
 4. **Check the proxy count.** Under your account's sessions, compare the address shown with your real public IP. If they differ, raise `TRUST_PROXY` by one in Render, let it redeploy, sign out and in, and look again. Stop at the first value that matches. Too low, and all visitors share one rate limit; too high, and visitors can fake their address.
 5. To use the platform admin pages, run this in the Shell:
 
@@ -103,7 +103,7 @@ Push to GitHub, then choose **Manual Deploy**. To publish every push, change `au
 
 ## Backups
 
-With the [MongoDB Database Tools](https://www.mongodb.com/docs/database-tools/) installed and your own IP allowed in Atlas, save a copy. The command asks for the password, so leave it out of the address:
+`npm run backup -w server -- FILE` saves a checked copy, and the [deployment guide](docs/enterprise-audit/DEPLOYMENT_GUIDE.md) shows how to restore it. MongoDB's own tools work too. With the [MongoDB Database Tools](https://www.mongodb.com/docs/database-tools/) installed and your own IP allowed in Atlas, save a copy. The command asks for the password, so leave it out of the address:
 
 ```bash
 mongodump --uri "mongodb+srv://USER@CLUSTER.mongodb.net/syncora" --gzip --archive=syncora-backup.gz
@@ -120,4 +120,4 @@ The file holds personal and salary data. Store it encrypted and outside the proj
 ## Limits
 
 - **One instance only.** Rate limits are kept in memory. Add a shared store before raising `numInstances`.
-- **Changing `JWT_SECRET`** ends current access tokens. Use it if the secret may have leaked.
+- **Changing `JWT_SECRET`** ends current access tokens and stops authenticator codes from working. People then use a recovery code, or you run `npm run reset-two-step`. Change it if the secret may have leaked.

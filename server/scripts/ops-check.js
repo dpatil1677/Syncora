@@ -89,7 +89,7 @@ if (process.argv[2] === 'serve') {
     'Dashboard, sales person': get('/dashboard', people),
     'Add a lead': () => fetch(`${base}/crm/leads`, { method: 'POST', headers: { Authorization: `Bearer ${pick(people)}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'New lead' }) }),
   };
-  const measure = async (name, run, { workers = 20, ms = 3500 } = {}) => {
+  const measure = async (name, run, { workers = 20, ms = 2500 } = {}) => {
     const times = [];
     let failed = 0;
     const until = performance.now() + ms;
@@ -111,7 +111,7 @@ if (process.argv[2] === 'serve') {
   const rows = [];
   for (const [name, run] of Object.entries(scenarios)) rows.push(await measure(name, run));
   const mix = Object.values(scenarios).slice(1);
-  rows.push(await measure('Mixed, 50 at once', () => pick(mix)(), { workers: 50, ms: 8000 }));
+  rows.push(await measure('Mixed, 50 at once', () => pick(mix)(), { workers: 50, ms: 6000 }));
   console.table(rows);
   child.send('memory');
   console.log(`API memory: ${Math.round((await new Promise((resolve) => child.once('message', resolve))) / 2 ** 20)} MB`);

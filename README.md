@@ -4,8 +4,8 @@
 
 A multi-tenant workspace for service companies. It currently has:
 
-- **Foundation:** accounts, organizations, tenant isolation, roles, invitations, departments, notifications and the audit log.
-- **CRM:** leads, customers and contacts, a deal pipeline, activities with reminders, quotations with PDFs, support tickets and sales reports.
+- **Foundation:** accounts, organizations, tenant isolation, roles, invitations, departments, notifications, two-step verification, search, CSV export, work handover and the audit log.
+- **CRM:** leads with CSV import, customers and contacts, a deal pipeline, activities with reminders, quotations with PDFs, support tickets and sales reports.
 - **ERP:** projects from won deals, milestones, tasks, invoices with PDFs, part payments, expenses with approval and financial reports.
 - **HRMS:** jobs, candidates, interviews, PDF offer letters, employee records and onboarding, attendance with corrections, leave with approval, yearly allowances and holidays, an availability calendar, monthly payroll with approval, PDF salary slips and each employee's own profile.
 
@@ -27,9 +27,19 @@ The seed command prints the demo accounts and their password. Without `SMTP_URL`
 | Command | Purpose |
 |---|---|
 | `npm test` | API tests against a temporary MongoDB |
+| `npm run test:e2e` | Browser tests against a temporary database. Set `BROWSER_CHANNEL=chrome` to use installed Chrome, or run `npx playwright install chromium` once |
+| `npm run lint` | Code checks |
 | `npm run build` | Production build of the web app |
 | `npm run check -w server` | Check settings, prepare the database and test the mail server (`-- --email you@example.com` sends a message) |
 | `npm run super-admin -w server -- you@example.com` | Grant platform access to a verified account (`--revoke` removes it) |
+| `npm run reset-two-step -w server -- you@example.com` | Turn off two-step verification for someone who lost their phone and codes |
+| `npm run backup -w server -- FILE` | Save and verify a copy of the database. `npm run restore` loads it into an empty one |
+| `npm run ops-check -w server` | Measure speed and recovery on a temporary database |
+| `npm run docs:api -w server` | Regenerate the API and role lists. Run it after changing routes or permissions |
+
+## Audit
+
+The [audit documents](docs/enterprise-audit/PROJECT_AUDIT.md) cover security, tests, performance, gaps and what is left before launch.
 
 ## Deploy it
 
@@ -65,7 +75,8 @@ client/src/
 4. **Permissions:** add them to `PERMISSIONS` in `core/permissions.js` and grant them to the built-in roles there. Built-in roles read from code, so existing organizations get them without a migration.
 5. **Input:** validate with zod and read only `req.valid`.
 6. **Changes:** write the record and its `recordAudit()` entry in one `inTransaction()`. Inside it, await operations one at a time.
-7. **Tests:** add the module's list, detail, edit and delete routes to the cross-company tests in `tenant.test.js`.
+7. **Edits:** call `assertCurrent(req, record)` before changing a record people edit in a form, and send `editing(record)` from the web app.
+8. **Tests:** add the module's list, detail, edit and delete routes to the cross-company tests in `tenant.test.js`.
 
 ## CRM rules
 
