@@ -9,7 +9,7 @@ import { can, validate } from '../../middleware/index.js';
 import { Customer, Ticket, TicketReply } from '../../models/index.js';
 import { REPLY_KINDS, TICKET_PRIORITIES, TICKET_STATUSES } from '../../models/crm.js';
 import {
-  customerFilter, findCustomer, lock, nextNumber, notifyAssigned, person, resolveOwner, searchFilter, seesAll,
+  assertCurrent, customerFilter, findCustomer, lock, nextNumber, notifyAssigned, person, resolveOwner, searchFilter, seesAll,
 } from './access.js';
 
 const fields = {
@@ -29,6 +29,7 @@ const refs = [
 ];
 const present = (t) => ({
   id: t.id,
+  version: t.__v ?? 0,
   number: t.number,
   subject: t.subject,
   description: t.description,
@@ -131,6 +132,7 @@ router.put('/:id', can('crm.write'), validate({ params: s.idParams, body: z.obje
     const found = await findTicket(req, req.valid.params.id);
     const previous = found.assigneeId;
     const assigneeId = await resolveOwner(req, req.valid.body.assigneeId, previous);
+    assertCurrent(req, found);
     found.set({ ...req.valid.body, assigneeId });
     await found.save();
     if (!previous.equals(assigneeId)) await notify(req, found);

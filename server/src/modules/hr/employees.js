@@ -5,7 +5,7 @@ import { exportable, sendCsv } from '../../core/csv.js';
 import { inTransaction } from '../../core/db.js';
 import { badRequest, conflict, forbidden, notFound } from '../../core/errors.js';
 import { fieldProblem } from '../../core/line-items.js';
-import { lock, membersWith, nextNumber, notify, person, searchFilter } from '../../core/records.js';
+import { assertCurrent, lock, membersWith, nextNumber, notify, person, searchFilter } from '../../core/records.js';
 import * as s from '../../core/schemas.js';
 import { belongsToTenant } from '../../core/tenant-plugin.js';
 import { can, validate } from '../../middleware/index.js';
@@ -40,6 +40,7 @@ const refs = [
 ];
 const summary = (e) => ({
   id: e.id,
+  version: e.__v ?? 0,
   code: e.code,
   name: e.name,
   email: e.email,
@@ -171,6 +172,7 @@ router.put('/:id', validate({ params: s.idParams, body }), async (req, res) => {
     const found = await lockEmployee(req.valid.params.id);
     await checkReferences(req, req.valid.body, found._id);
     if (found.leftOn && req.valid.body.joinedOn > found.leftOn) throw fieldProblem('joinedOn', 'Choose a date before they left');
+    assertCurrent(req, found);
     found.set(req.valid.body);
     // Field names only: the audit log has more readers than employee records.
     const changed = found.modifiedPaths().filter((path) => path in req.valid.body);

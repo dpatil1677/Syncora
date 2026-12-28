@@ -4,6 +4,7 @@ import { person, salesPeople, seesAll } from './access.js';
 import activities from './activities.js';
 import { contacts, customers } from './customers.js';
 import deals from './deals.js';
+import leadImport, { importBody } from './lead-import.js';
 import leads from './leads.js';
 import quotationRoutes from './quotations.js';
 import reports from './reports.js';
@@ -20,6 +21,7 @@ export default function crmRoutes(limiters) {
     res.json({ items: members.map((m) => person(m.userId)).sort((a, b) => a.name.localeCompare(b.name)) });
   });
 
+  router.use('/leads/import', importBody, leadImport);
   router.use('/leads', leads);
   router.use('/customers', customers);
   router.use('/contacts', contacts);

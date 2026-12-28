@@ -20,6 +20,7 @@ const MOUNTS = [
   ['audit/routes.js', 'router', '/audit-logs', 'audit.read'],
   ['crm/index.js', 'router', '/crm', 'crm.read'],
   ['crm/leads.js', 'router', '/crm/leads', 'crm.read'],
+  ['crm/lead-import.js', 'router', '/crm/leads/import', 'crm.read'],
   ['crm/customers.js', 'customers', '/crm/customers', 'crm.read'],
   ['crm/customers.js', 'contacts', '/crm/contacts', 'crm.read'],
   ['crm/deals.js', 'router', '/crm/deals', 'crm.read'],

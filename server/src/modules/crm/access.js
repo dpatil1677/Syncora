@@ -2,7 +2,7 @@ import { badRequest, forbidden, notFound } from '../../core/errors.js';
 import { membersWith, notify } from '../../core/records.js';
 import { Customer, Deal, Lead } from '../../models/index.js';
 
-export { lock, nextNumber, person, searchFilter } from '../../core/records.js';
+export { assertCurrent, lock, nextNumber, person, searchFilter } from '../../core/records.js';
 
 /*
  * CRM records belong to a sales person. crm.read and crm.write cover a user's own

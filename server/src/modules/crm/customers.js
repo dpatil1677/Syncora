@@ -10,7 +10,7 @@ import { Activity, Contact, Customer, Deal, Invoice, Project, Quotation, Ticket 
 import { canOpenProject } from '../erp/access.js';
 import { invoiceSummary } from '../erp/invoice-view.js';
 import {
-  customerFilter, findCustomer, lock, notifyAssigned, person, resolveOwner, searchFilter, seesAll,
+  assertCurrent, customerFilter, findCustomer, lock, notifyAssigned, person, resolveOwner, searchFilter, seesAll,
 } from './access.js';
 
 const customerBody = z.object({
@@ -31,6 +31,7 @@ const listQuery = s.pageQuery.extend({ ...exportable, q: s.text(100).default('')
 
 const presentCustomer = (c) => ({
   id: c.id,
+  version: c.__v ?? 0,
   name: c.name,
   email: c.email,
   phone: c.phone,
@@ -41,6 +42,7 @@ const presentCustomer = (c) => ({
 });
 const presentContact = (c) => ({
   id: c.id,
+  version: c.__v ?? 0,
   name: c.name,
   title: c.title,
   email: c.email,
@@ -131,6 +133,7 @@ customers.put('/:id', can('crm.write'), validate({ params: s.idParams, body: cus
     const found = await findCustomer(req, req.valid.params.id);
     const previous = found.ownerId;
     const ownerId = await resolveOwner(req, req.valid.body.ownerId, previous);
+    assertCurrent(req, found);
     found.set({ ...req.valid.body, ownerId });
     await found.save();
     if (!previous.equals(ownerId)) {
@@ -202,6 +205,7 @@ async function findContact(req, id) {
 contacts.put('/:id', can('crm.write'), validate({ params: s.idParams, body: contactBody }), async (req, res) => {
   const contact = await inTransaction(async () => {
     const found = await findContact(req, req.valid.params.id);
+    assertCurrent(req, found);
     found.set(req.valid.body);
     await found.save();
     await recordAudit('contact.updated', { targetType: 'Contact', targetId: found._id, metadata: { name: found.name } });

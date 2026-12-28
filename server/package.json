@@ -10,6 +10,8 @@
     "seed": "node --env-file=.env scripts/seed.js",
     "check": "node --env-file-if-exists=.env scripts/check.js",
     "super-admin": "node --env-file-if-exists=.env scripts/super-admin.js",
+    "reset-two-step": "node --env-file-if-exists=.env scripts/reset-two-step.js",
+    "docs:api": "node scripts/routes.js",
     "test": "NODE_OPTIONS=--experimental-vm-modules jest"
   },
   "jest": {

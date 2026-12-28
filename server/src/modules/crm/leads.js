@@ -8,10 +8,10 @@ import * as s from '../../core/schemas.js';
 import { can, validate } from '../../middleware/index.js';
 import { Activity, Deal, Lead } from '../../models/index.js';
 import { LEAD_STATUSES } from '../../models/crm.js';
-import { findLead, lock, notifyAssigned, ownFilter, person, resolveOwner, searchFilter } from './access.js';
+import { assertCurrent, findLead, lock, notifyAssigned, ownFilter, person, resolveOwner, searchFilter } from './access.js';
 import { dealFields, PROBABILITY } from './deals.js';
 
-const body = z.object({
+export const leadFields = {
   name: s.personName,
   company: s.text(120).default(''),
   email: s.optional(s.email).default(''),
@@ -22,7 +22,8 @@ const body = z.object({
   // 'converted' is set only by converting the lead.
   status: z.enum(LEAD_STATUSES.filter((x) => x !== 'converted')).default('new'),
   ownerId: s.objectId.optional(),
-});
+};
+const body = z.object(leadFields);
 const listQuery = s.pageQuery.extend({
   ...exportable,
   q: s.text(100).default(''),
@@ -32,6 +33,7 @@ const listQuery = s.pageQuery.extend({
 
 const present = (l, dealId) => ({
   id: l.id,
+  version: l.__v ?? 0,
   name: l.name,
   company: l.company,
   email: l.email,
@@ -96,6 +98,7 @@ router.put('/:id', can('crm.write'), validate({ params: s.idParams, body }), asy
     }
     const previous = found.ownerId;
     const ownerId = await resolveOwner(req, req.valid.body.ownerId, previous);
+    assertCurrent(req, found);
     found.set({ ...req.valid.body, ownerId });
     await found.save();
     if (!previous.equals(ownerId)) {

@@ -23,6 +23,7 @@ export const stateFilter = (state, now) =>
 
 export const invoiceSummary = (i, req) => ({
   id: i.id,
+  version: i.__v ?? 0,
   number: i.number,
   state: stateOf(i, today(req)),
   currency: i.currency,

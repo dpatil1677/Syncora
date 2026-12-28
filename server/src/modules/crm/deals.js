@@ -11,7 +11,7 @@ import { can, validate } from '../../middleware/index.js';
 import { Activity, Contact, Customer, Deal, Lead, Project } from '../../models/index.js';
 import { DEAL_STAGES, OPEN_STAGES } from '../../models/crm.js';
 import { canOpenProject } from '../erp/access.js';
-import { findCustomer, findDeal, lock, notifyAssigned, ownFilter, person, resolveOwner } from './access.js';
+import { assertCurrent, findCustomer, findDeal, lock, notifyAssigned, ownFilter, person, resolveOwner } from './access.js';
 
 /** Default chance of winning at each stage. Open deals can override it. */
 export const PROBABILITY = { qualification: 20, proposal: 50, negotiation: 75, won: 100, lost: 0 };
@@ -41,6 +41,7 @@ const refs = [
 ];
 const present = (d) => ({
   id: d.id,
+  version: d.__v ?? 0,
   title: d.title,
   lead: d.leadId && { id: d.leadId.id, name: d.leadId.name, company: d.leadId.company, email: d.leadId.email },
   customer: d.customerId && { id: d.customerId.id, name: d.customerId.name, email: d.customerId.email },
@@ -164,6 +165,7 @@ router.put('/:id', can('crm.write'), validate({ params: s.idParams, body: update
     if (!OPEN_STAGES.includes(found.stage)) throw conflict('DEAL_CLOSED', 'Reopen this deal before editing it.');
     const previous = found.ownerId;
     const ownerId = await resolveOwner(req, req.valid.body.ownerId, previous);
+    assertCurrent(req, found);
     found.set({ ...req.valid.body, ownerId });
     await found.save();
     if (!previous.equals(ownerId)) {

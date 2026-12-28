@@ -11,7 +11,7 @@ import * as s from '../../core/schemas.js';
 import { can, validate } from '../../middleware/index.js';
 import { Customer, Deal, Lead, Quotation } from '../../models/index.js';
 import { OPEN_STAGES, QUOTATION_STATUSES } from '../../models/crm.js';
-import { findDeal, lock, nextNumber, seesAll } from './access.js';
+import { assertCurrent, findDeal, lock, nextNumber, seesAll } from './access.js';
 
 const fields = {
   items: lineItems,
@@ -36,6 +36,7 @@ const refs = {
 };
 const summary = (q, req) => ({
   id: q.id,
+  version: q.__v ?? 0,
   number: q.number,
   status: q.status,
   expired: q.status === 'sent' && q.validUntil < today(req),
@@ -157,6 +158,7 @@ export default function quotationRoutes(limiters) {
     const quotation = await inTransaction(async () => {
       const found = await findQuotation(req, req.valid.params.id);
       if (found.status !== 'draft') throw conflict('QUOTATION_LOCKED', 'A sent quotation cannot change. Create a revision instead.');
+      assertCurrent(req, found);
       found.set({ ...req.valid.body, ...totals });
       await found.save();
       await recordAudit('quotation.updated', { targetType: 'Quotation', targetId: found._id, metadata: { name: found.number } });

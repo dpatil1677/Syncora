@@ -25,6 +25,7 @@ const organizationSchema = new Schema(
       currency: { type: String, default: 'INR' },
       // Days of the week, where 0 is Sunday.
       workingDays: { type: [Number], default: [1, 2, 3, 4, 5] },
+      requireTwoStep: { type: Boolean, default: false },
     },
     // Bumped when administrators change, so concurrent changes conflict (see members service).
     adminRevision: { type: Number, default: 0 },
@@ -50,6 +51,17 @@ const userSchema = new Schema(
     emailVerifiedAt: Date,
     // Google's permanent ID for the person, set at the first Google sign-in
     googleId: { type: String, unique: true, sparse: true },
+    // Two-step verification. The selected-out parts never leave the server.
+    twoStep: {
+      enabledAt: { type: Date, default: null },
+      secret: { type: String, select: false },
+      pendingSecret: { type: String, select: false },
+      recoveryHashes: { type: [String], select: false, default: undefined },
+      // The newest code used, so that none works twice.
+      lastStep: Number,
+      failures: Number,
+      failedSince: Date,
+    },
     isSuperAdmin: { type: Boolean, default: false },
   },
   timestamps,

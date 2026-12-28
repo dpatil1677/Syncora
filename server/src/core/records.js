@@ -1,5 +1,5 @@
 import { Membership, Notification, Organization } from '../models/index.js';
-import { notFound } from './errors.js';
+import { conflict, notFound } from './errors.js';
 import { permissionsOf } from './permissions.js';
 
 /** Confirms a record still exists and makes concurrent transactions on it run one after the other. */
@@ -39,4 +39,15 @@ export async function membersWith(permission, filter = {}) {
 export async function notify(req, userIds, type, message, link) {
   const others = [...new Set(userIds.map(String))].filter((id) => !req.auth.user._id.equals(id));
   if (others.length) await Notification.insertMany(others.map((userId) => ({ userId, type, message, link })));
+}
+
+/**
+ * Refuses an edit made from an outdated page. Clients send the `version` they loaded in the
+ * If-Match header. Without the header the edit goes through, as it did before versions existed.
+ */
+export function assertCurrent(req, record) {
+  const seen = req.get('If-Match');
+  if (seen !== undefined && seen !== String(record.__v ?? 0)) {
+    throw conflict('CHANGED_MEANWHILE', 'Someone else changed this while you were editing. Copy anything you want to keep, then close this and open it again.');
+  }
 }

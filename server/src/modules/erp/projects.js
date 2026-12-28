@@ -4,7 +4,7 @@ import { recordAudit } from '../../core/audit.js';
 import { inTransaction, isDuplicateKey } from '../../core/db.js';
 import { conflict, forbidden, notFound } from '../../core/errors.js';
 import { fieldProblem } from '../../core/line-items.js';
-import { lock, membersWith, nextNumber, notify, person, searchFilter } from '../../core/records.js';
+import { assertCurrent, lock, membersWith, nextNumber, notify, person, searchFilter } from '../../core/records.js';
 import * as s from '../../core/schemas.js';
 import { can, validate } from '../../middleware/index.js';
 import { Deal, Expense, Invoice, Milestone, Project, Quotation, Task } from '../../models/index.js';
@@ -37,6 +37,7 @@ const refs = [
 ];
 const present = (p, req) => ({
   id: p.id,
+  version: p.__v ?? 0,
   number: p.number,
   name: p.name,
   description: p.description,
@@ -190,6 +191,7 @@ projects.put('/:id', can('erp.projects'), validate({ params: s.idParams, body: z
     const found = await lockRunning(req, req.valid.params.id);
     const previous = found.managerId;
     const managerId = await resolveManager(req, requested, previous);
+    assertCurrent(req, found);
     found.set({ ...content, managerId });
     await found.save();
     if (!previous.equals(managerId)) {
@@ -271,6 +273,7 @@ milestones.put('/:id', can('erp.projects'), validate({ params: s.idParams, body:
   const milestone = await inTransaction(async () => {
     const { milestone: found } = await lockMilestone(req, req.valid.params.id);
     onlyPending(found);
+    assertCurrent(req, found);
     found.set(req.valid.body);
     await found.save();
     await auditMilestone('milestone.updated', found);

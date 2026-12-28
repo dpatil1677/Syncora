@@ -8,6 +8,7 @@ import { authenticate, validate } from '../../middleware/index.js';
 import { Session, User } from '../../models/index.js';
 import { beginGoogle, finishGoogle, GoogleError, userForGoogle } from './google.js';
 import * as auth from './service.js';
+import * as twoStep from './two-step.js';
 
 const COOKIE = 'syncora_refresh';
 const cookieOptions = {
@@ -65,9 +66,12 @@ export default function authRoutes(limiters) {
     '/login',
     limiters.signIn,
     limiters.login,
-    validate({ body: z.object({ email: s.email, password: s.existingPassword, remember: z.boolean().default(true) }) }),
-    async (req, res) =>
-      respondWithSession(res, await auth.login(req.valid.body, { ...clientInfo(req), remember: req.valid.body.remember })),
+    validate({ body: z.object({ email: s.email, password: s.existingPassword, code: s.secondStepCode.optional(), remember: z.boolean().default(true) }) }),
+    async (req, res) => {
+      const started = await auth.login(req.valid.body, { ...clientInfo(req), remember: req.valid.body.remember });
+      if (started) await respondWithSession(res, started);
+      else res.json({ secondStep: true });
+    },
   );
 
   /* ---------- Google. These are page visits, so every outcome is a redirect. ---------- */
@@ -159,6 +163,19 @@ export default function authRoutes(limiters) {
       res.json({ message: 'Password changed. Your other sessions were signed out.' });
     },
   );
+
+  /* ---------- Two-step verification ---------- */
+
+  router.post('/two-step/setup', limiters.auth, validate({ body: z.object({ password: s.existingPassword }) }), async (req, res) => {
+    res.set('Cache-Control', 'no-store').json(await twoStep.beginSetup(req.auth.user._id, req.valid.body.password));
+  });
+  router.post('/two-step/enable', limiters.auth, validate({ body: z.object({ code: s.secondStepCode }) }), async (req, res) => {
+    res.set('Cache-Control', 'no-store').json(await twoStep.finishSetup(req.auth.user, req.auth.session, req.valid.body.code));
+  });
+  router.post('/two-step/disable', limiters.auth, validate({ body: z.object({ password: s.existingPassword, code: s.secondStepCode }) }), async (req, res) => {
+    await twoStep.turnOff(req.auth.user, req.valid.body);
+    res.json({ message: 'Two-step verification is off.' });
+  });
 
   router.get('/sessions', async (req, res) => {
     const sessions = await Session.find({

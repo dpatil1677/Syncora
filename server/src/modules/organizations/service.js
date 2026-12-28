@@ -58,5 +58,5 @@ export const presentOrganization = (o) => ({
     website: o.contact?.website ?? '',
   },
   logoUrl: o.logoUrl ?? '',
-  settings: { timezone: o.settings.timezone, currency: o.settings.currency, workingDays: [...o.settings.workingDays] },
+  settings: { timezone: o.settings.timezone, currency: o.settings.currency, workingDays: [...o.settings.workingDays], requireTwoStep: o.settings.requireTwoStep },
 });

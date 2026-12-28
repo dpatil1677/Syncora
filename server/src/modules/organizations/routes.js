@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { recordAudit } from '../../core/audit.js';
 import { inTransaction } from '../../core/db.js';
+import { conflict } from '../../core/errors.js';
 import { email, httpsUrl, optional, organizationName, phone } from '../../core/schemas.js';
 import { authenticate, can, requireTenant, validate } from '../../middleware/index.js';
 import { createOrganization, presentOrganization } from './service.js';
@@ -33,6 +34,8 @@ const updateSchema = z.object({
       .array(z.int().min(0).max(6))
       .min(1, 'Choose at least one working day')
       .transform((days) => [...new Set(days)].sort()),
+    // Left out by older clients, which keeps the current choice.
+    requireTwoStep: z.boolean().optional(),
   }),
 });
 
@@ -52,6 +55,11 @@ router.get('/current', requireTenant, (req, res) => {
 
 router.put('/current', requireTenant, can('organization.update'), validate({ body: updateSchema }), async (req, res) => {
   const { organization } = req.auth;
+  const { settings } = req.valid.body;
+  settings.requireTwoStep ??= organization.settings.requireTwoStep;
+  if (settings.requireTwoStep && !req.auth.user.twoStep?.enabledAt) {
+    throw conflict('TWO_STEP_FIRST', 'Turn on two-step verification for your own account first, so you do not lock yourself out.');
+  }
   const before = flatten(presentOrganization(organization));
   await inTransaction(async () => {
     organization.set(req.valid.body);

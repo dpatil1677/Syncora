@@ -7,6 +7,7 @@ import { covers, ORG_ADMIN, permissionsOf } from '../../core/permissions.js';
 import { idParams, objectId } from '../../core/schemas.js';
 import { belongsToTenant } from '../../core/tenant-plugin.js';
 import { can, validate } from '../../middleware/index.js';
+import { countWork, handOver } from './handover.js';
 import { Department, Employee, Membership, Notification, Organization, Role } from '../../models/index.js';
 
 const details = [
@@ -114,5 +115,13 @@ router.patch(
     res.json({ member: present(updated) });
   },
 );
+
+router.get('/:id/work', can('members.manage'), validate({ params: idParams }), async (req, res) => {
+  res.json(await countWork(req.valid.params.id));
+});
+
+router.post('/:id/handover', can('members.manage'), validate({ params: idParams, body: z.object({ toMemberId: objectId }) }), async (req, res) => {
+  res.json(await handOver(req, req.valid.params.id, req.valid.body.toMemberId));
+});
 
 export default router;

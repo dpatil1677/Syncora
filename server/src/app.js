@@ -46,7 +46,10 @@ export function createApp({ rateLimiting = true } = {}) {
     res.status(ok ? 200 : 503).json({ status: ok ? 'ok' : 'unavailable' });
   });
 
-  app.use('/api', limiters.api, checkOrigin, express.json({ limit: '100kb' }), cookieParser());
+  const parseBody = express.json({ limit: '100kb' });
+  // The import accepts larger files, and reads them only after checking who is asking.
+  const parseSmallBody = (req, res, next) => (req.path === '/crm/leads/import' ? next() : parseBody(req, res, next));
+  app.use('/api', limiters.api, checkOrigin, parseSmallBody, cookieParser());
 
   app.use('/api/auth', authRoutes(limiters));
   app.use('/api/organizations', organizationRoutes);

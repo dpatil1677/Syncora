@@ -11,7 +11,7 @@ import { hashPassword, hashToken, randomToken, verifyPassword } from '../../core
 import { authenticate, can, requireTenant, validate } from '../../middleware/index.js';
 import { AuthToken, Employee, Invitation, Membership, Notification, Organization, User } from '../../models/index.js';
 import { respondWithSession } from '../auth/routes.js';
-import { revokeSessions, startSession } from '../auth/service.js';
+import { passSecondStep, revokeSessions, startSession } from '../auth/service.js';
 import { createInvitation, expiry } from './service.js';
 
 const present = (i) => ({
@@ -53,15 +53,19 @@ export default function invitationRoutes(limiters) {
   router.post(
     '/accept',
     limiters.auth,
-    validate({ body: z.object({ token: s.token, name: s.personName.optional(), password: s.existingPassword }) }),
+    validate({ body: z.object({ token: s.token, name: s.personName.optional(), password: s.existingPassword, code: s.secondStepCode.optional() }) }),
     async (req, res) => {
-      const { token, name, password } = req.valid.body;
+      const { token, name, password, code } = req.valid.body;
       const { invitation, organization, account, isExisting } = await findOpenInvitation(token);
 
       let passwordHash;
       if (isExisting) {
         if (!(await verifyPassword(password, account.passwordHash))) {
           throw unauthorized('INVALID_CREDENTIALS', 'That is not the password for this account.');
+        }
+        if (!(await passSecondStep(account, code))) {
+          res.json({ secondStep: true });
+          return;
         }
       } else {
         const checked = z.object({ name: s.personName, password: s.newPassword }).safeParse({ name, password });

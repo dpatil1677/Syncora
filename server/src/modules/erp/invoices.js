@@ -8,7 +8,7 @@ import { badRequest, conflict, notFound } from '../../core/errors.js';
 import { checkedTotals, fieldProblem, issuerOf, lineItems } from '../../core/line-items.js';
 import { sendInvoice } from '../../core/mailer.js';
 import { formatCalendarDate, formatMoney } from '../../core/money.js';
-import { lock, nextNumber, searchFilter } from '../../core/records.js';
+import { assertCurrent, lock, nextNumber, searchFilter } from '../../core/records.js';
 import * as s from '../../core/schemas.js';
 import { can, validate } from '../../middleware/index.js';
 import { Customer, Invoice, Milestone, Payment, Project } from '../../models/index.js';
@@ -174,6 +174,7 @@ export default function invoiceRoutes(limiters) {
     const invoice = await inTransaction(async () => {
       const found = await lockInvoice(req, req.valid.params.id);
       if (found.status !== 'draft') throw conflict('INVOICE_LOCKED', 'An issued invoice cannot change. Void it and create a new one.');
+      assertCurrent(req, found);
       found.set({ ...req.valid.body, ...totals });
       await found.save();
       await audit('invoice.updated', found, { total: amountOf(found.total, found) });

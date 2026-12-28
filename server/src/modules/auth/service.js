@@ -5,6 +5,7 @@ import * as mailer from '../../core/mailer.js';
 import { permissionsOf } from '../../core/permissions.js';
 import { hashPassword, hashToken, randomToken, sameHash, signAccessToken, verifyPassword } from '../../core/tokens.js';
 import { AuthToken, Membership, Organization, Session, User } from '../../models/index.js';
+import { useCode } from './two-step.js';
 import { createOrganization, listWorkspaces, presentOrganization } from '../organizations/service.js';
 
 const HOUR = 3_600_000;
@@ -102,7 +103,16 @@ export async function startSession(userId, { userAgent, ip, remember = true }) {
   return { session, refreshToken: `${session.id}.${secret}` };
 }
 
-export async function login({ email, password }, client) {
+/** After the password. Returns false when a code is needed but was not sent. */
+export async function passSecondStep(user, code) {
+  if (!user.twoStep?.enabledAt) return true;
+  if (!code) return false;
+  await useCode(user._id, code);
+  return true;
+}
+
+/** Null means the password was right and the code is still missing. */
+export async function login({ email, password, code }, client) {
   const user = await User.findOne({ email }).select('+passwordHash');
   if (!(await verifyPassword(password, user?.passwordHash))) {
     throw unauthorized('INVALID_CREDENTIALS', 'The email or password is incorrect.');
@@ -110,6 +120,7 @@ export async function login({ email, password }, client) {
   if (!user.emailVerifiedAt) {
     throw forbidden('EMAIL_NOT_VERIFIED', 'Verify your email before signing in.');
   }
+  if (!(await passSecondStep(user, code))) return null;
   return startSession(user._id, client);
 }
 
@@ -156,7 +167,7 @@ export async function describeSession(session) {
   const workspaces = await listWorkspaces(userId);
   const result = {
     accessToken: signAccessToken({ userId, sessionId: session._id, organizationId }),
-    user: { id: user.id, name: user.name, email: user.email, isSuperAdmin: user.isSuperAdmin },
+    user: { id: user.id, name: user.name, email: user.email, isSuperAdmin: user.isSuperAdmin, twoStep: Boolean(user.twoStep?.enabledAt) },
     workspaces,
     organization: null,
     role: null,

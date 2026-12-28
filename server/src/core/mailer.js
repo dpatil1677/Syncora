@@ -85,6 +85,15 @@ export const sendPasswordReset = (user, token) =>
     action: { label: 'Reset password', path: '/reset-password', token },
   });
 
+/** Tells the owner, in case it was not them. */
+export const sendTwoStepChanged = (user, on) =>
+  send({
+    to: user.email,
+    subject: `Two-step verification is ${on ? 'on' : 'off'}`,
+    text: `Hi ${user.name}, two-step verification was just turned ${on ? 'on' : 'off'} for your Syncora account. If this was not you, reset your password now and tell your administrator.`,
+    action: { label: 'Reset password', path: '/forgot-password' },
+  });
+
 export const sendTest = (to) =>
   send({ to, subject: 'Syncora email works', text: `This message was sent by the Syncora setup check for ${env.APP_URL}.` });
 

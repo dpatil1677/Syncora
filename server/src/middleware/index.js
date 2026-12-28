@@ -83,6 +83,9 @@ export async function requireTenant(req, _res, next) {
   if (organization?.status !== 'active' || !membership) {
     throw forbidden('NOT_A_MEMBER', 'You are not an active member of this workspace.');
   }
+  if (organization.settings.requireTwoStep && !user.twoStep?.enabledAt) {
+    throw forbidden('TWO_STEP_REQUIRED', 'This workspace requires two-step verification. Turn it on in your account.');
+  }
   Object.assign(req.auth, {
     organization,
     membership,

@@ -71,10 +71,16 @@ export async function finishGoogle({ code, state, error }, flow) {
   return claims;
 }
 
+/** Google does not say whether it asked for a second step, so those accounts sign in with their password and code. */
+function withoutSecondStep(user) {
+  if (user.twoStep?.enabledAt) throw new GoogleError('two_step');
+  return user;
+}
+
 /** Finds the Syncora account for a Google profile, and links the two the first time. */
 export async function userForGoogle({ sub, email, email_verified: verified, hd }) {
   const linked = await User.findOne({ googleId: sub });
-  if (linked) return linked;
+  if (linked) return withoutSecondStep(linked);
 
   const address = email?.toLowerCase();
   // An unverified Syncora account may have been registered by someone else, so it is never linked.
@@ -82,6 +88,7 @@ export async function userForGoogle({ sub, email, email_verified: verified, hd }
   if (!user) throw new GoogleError('no_account');
   // Google vouches for who owns an inbox now only for Gmail and Workspace addresses.
   if ((!address.endsWith('@gmail.com') && !hd) || user.googleId) throw new GoogleError('use_password');
+  withoutSecondStep(user);
   user.googleId = sub;
   await user.save();
   return user;

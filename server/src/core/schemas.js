@@ -12,6 +12,7 @@ export const newPassword = z
   .min(10, 'Use at least 10 characters')
   // bcrypt ignores everything past 72 bytes, so longer passwords would be silently truncated.
   .refine((p) => Buffer.byteLength(p) <= 72, 'Use at most 72 characters');
+export const secondStepCode = z.string().trim().min(6, 'Enter the code').max(20, 'Enter the code');
 export const pageQuery = z.object({
   page: z.coerce.number().int().min(1).max(10_000).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(25),
