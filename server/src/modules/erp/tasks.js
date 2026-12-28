@@ -43,7 +43,7 @@ const audit = (event, task, metadata) =>
 const notifyAssignee = (req, task) => notify(req, [task.assigneeId], 'erp.assigned', `You were assigned the task ${task.title}.`, '/app/erp/tasks');
 
 /** Own tasks, and those in projects the caller runs. */
-async function taskFilter(req) {
+export async function taskFilter(req) {
   const own = { assigneeId: req.auth.user._id };
   const running = await viaProjects(req, { running: true });
   return running ? { $or: [own, running] } : own;

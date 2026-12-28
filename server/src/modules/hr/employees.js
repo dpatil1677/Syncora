@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { recordAudit } from '../../core/audit.js';
+import { exportable, sendCsv } from '../../core/csv.js';
 import { inTransaction } from '../../core/db.js';
 import { badRequest, conflict, forbidden, notFound } from '../../core/errors.js';
 import { fieldProblem } from '../../core/line-items.js';
@@ -127,21 +128,28 @@ router.get(
   '/',
   validate({
     query: s.pageQuery.extend({
+      ...exportable,
       q: s.text(100).default(''),
       status: z.enum(['active', 'left']).optional(),
       departmentId: s.objectId.optional(),
     }),
   }),
   async (req, res) => {
-    const { page, limit, q, status, departmentId } = req.valid.query;
+    const { page, limit, q, status, departmentId, format } = req.valid.query;
     const filter = {
       $and: [searchFilter(q, ['name', 'code', 'email', 'designation']), status ? { status } : {}, departmentId ? { departmentId } : {}],
     };
+    if (format === 'csv') {
+      return sendCsv(req, res, 'employees', Employee.find(filter).collation({ locale: 'en' }).sort('name _id').populate(refs), {
+        Code: (e) => e.code, Name: (e) => e.name, Email: (e) => e.email, Phone: (e) => e.phone, 'Job title': (e) => e.designation, Department: (e) => e.departmentId?.name, Manager: (e) => e.managerId?.name,
+        'Employment type': (e) => e.employmentType, Joined: (e) => e.joinedOn, Status: (e) => e.status, Left: (e) => e.leftOn,
+      });
+    }
     const [items, total] = await Promise.all([
       Employee.find(filter).collation({ locale: 'en' }).sort('name _id').skip((page - 1) * limit).limit(limit).populate(refs),
       Employee.countDocuments(filter),
     ]);
-    res.json({ page, limit, total, items: items.map(summary) });
+    return res.json({ page, limit, total, items: items.map(summary) });
   },
 );
 

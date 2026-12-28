@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { recordAudit } from '../../core/audit.js';
+import { decimal, exportable, sendCsv } from '../../core/csv.js';
 import { inTransaction } from '../../core/db.js';
 import { conflict } from '../../core/errors.js';
 import * as s from '../../core/schemas.js';
@@ -23,6 +24,7 @@ const body = z.object({
   ownerId: s.objectId.optional(),
 });
 const listQuery = s.pageQuery.extend({
+  ...exportable,
   q: s.text(100).default(''),
   status: z.enum(LEAD_STATUSES).optional(),
   ownerId: s.objectId.optional(),
@@ -43,6 +45,10 @@ const present = (l, dealId) => ({
   createdAt: l.createdAt,
   ...(dealId !== undefined && { dealId }),
 });
+const CSV_COLUMNS = {
+  Name: (l) => l.name, Company: (l) => l.company, Email: (l) => l.email, Phone: (l) => l.phone, Source: (l) => l.source, Status: (l) => l.status,
+  Budget: (l) => decimal(l.budget, l.currency), Currency: (l) => l.currency, Requirements: (l) => l.requirements, Owner: (l) => l.ownerId?.name, Added: (l) => l.createdAt,
+};
 const respond = async (lead) => {
   await lead.populate('ownerId', 'name');
   const deal = await Deal.exists({ leadId: lead._id });
@@ -52,17 +58,18 @@ const respond = async (lead) => {
 const router = Router();
 
 router.get('/', validate({ query: listQuery }), async (req, res) => {
-  const { page, limit, q, status, ownerId } = req.valid.query;
+  const { page, limit, q, status, ownerId, format } = req.valid.query;
   const filter = {
     $and: [ownFilter(req), searchFilter(q, ['name', 'company', 'email', 'phone'])],
     ...(status && { status }),
     ...(ownerId && { ownerId }),
   };
+  if (format === 'csv') return sendCsv(req, res, 'leads', Lead.find(filter).sort('-updatedAt -_id').populate('ownerId', 'name'), CSV_COLUMNS);
   const [items, total] = await Promise.all([
     Lead.find(filter).sort('-updatedAt -_id').skip((page - 1) * limit).limit(limit).populate('ownerId', 'name'),
     Lead.countDocuments(filter),
   ]);
-  res.json({ page, limit, total, items: items.map((l) => present(l)) });
+  return res.json({ page, limit, total, items: items.map((l) => present(l)) });
 });
 
 router.get('/:id', validate({ params: s.idParams }), async (req, res) => {

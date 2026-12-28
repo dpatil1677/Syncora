@@ -2,6 +2,7 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
 import { recordAudit } from '../../core/audit.js';
+import { decimal, exportable, sendCsv } from '../../core/csv.js';
 import { inTransaction } from '../../core/db.js';
 import { badRequest, conflict } from '../../core/errors.js';
 import { membersWith, notify } from '../../core/records.js';
@@ -82,9 +83,15 @@ async function customerForWin(req, deal, customerId) {
 const router = Router();
 
 /** The pipeline: the most recent deals of each stage, with totals over all of them. */
-router.get('/', validate({ query: z.object({ ownerId: s.objectId.optional() }) }), async (req, res) => {
-  const { ownerId } = req.valid.query;
+router.get('/', validate({ query: z.object({ ...exportable, ownerId: s.objectId.optional() }) }), async (req, res) => {
+  const { ownerId, format } = req.valid.query;
   const filter = { $and: [ownFilter(req), ownerId ? { ownerId: new mongoose.Types.ObjectId(ownerId) } : {}] };
+  if (format === 'csv') {
+    return sendCsv(req, res, 'deals', Deal.find(filter).sort('-updatedAt -_id').populate(refs), {
+      Deal: (d) => d.title, Customer: (d) => d.customerId?.name ?? (d.leadId?.company || d.leadId?.name), Stage: (d) => d.stage, Amount: (d) => decimal(d.amount, d.currency), Currency: (d) => d.currency,
+      'Probability %': (d) => d.probability, 'Expected close': (d) => d.expectedCloseDate, 'Lost reason': (d) => d.lostReason, Owner: (d) => d.ownerId?.name, Added: (d) => d.createdAt, Closed: (d) => d.closedAt,
+    });
+  }
   const [totals, ...columns] = await Promise.all([
     Deal.aggregate([
       { $match: filter },
@@ -95,7 +102,7 @@ router.get('/', validate({ query: z.object({ ownerId: s.objectId.optional() }) }
       Deal.find({ ...filter, stage }).sort('-updatedAt').limit(PER_STAGE).populate(refs),
     ),
   ]);
-  res.json({
+  return res.json({
     stages: DEAL_STAGES.map((stage, i) => {
       const own = totals.filter((t) => t._id.stage === stage);
       return {

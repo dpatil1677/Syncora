@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { recordAudit } from '../../core/audit.js';
+import { exportable, sendCsv } from '../../core/csv.js';
 import { inTransaction } from '../../core/db.js';
 import { conflict, notFound } from '../../core/errors.js';
 import * as s from '../../core/schemas.js';
@@ -26,7 +27,7 @@ const contactBody = z.object({
   email: s.optional(s.email).default(''),
   phone: s.optional(s.phone).default(''),
 });
-const listQuery = s.pageQuery.extend({ q: s.text(100).default('') });
+const listQuery = s.pageQuery.extend({ ...exportable, q: s.text(100).default('') });
 
 const presentCustomer = (c) => ({
   id: c.id,
@@ -50,13 +51,18 @@ const presentContact = (c) => ({
 export const customers = Router();
 
 customers.get('/', validate({ query: listQuery }), async (req, res) => {
-  const { page, limit, q } = req.valid.query;
+  const { page, limit, q, format } = req.valid.query;
   const filter = { $and: [await customerFilter(req), searchFilter(q, ['name', 'email', 'phone'])] };
+  if (format === 'csv') {
+    return sendCsv(req, res, 'customers', Customer.find(filter).sort('name _id').populate('ownerId', 'name'), {
+      Name: (c) => c.name, Email: (c) => c.email, Phone: (c) => c.phone, Website: (c) => c.website, Address: (c) => c.address, Owner: (c) => c.ownerId?.name, Added: (c) => c.createdAt,
+    });
+  }
   const [items, total] = await Promise.all([
     Customer.find(filter).sort('name _id').skip((page - 1) * limit).limit(limit).populate('ownerId', 'name'),
     Customer.countDocuments(filter),
   ]);
-  res.json({ page, limit, total, items: items.map(presentCustomer) });
+  return res.json({ page, limit, total, items: items.map(presentCustomer) });
 });
 
 /** Complete history: every deal, quotation, ticket, project and issued invoice, including those owned by colleagues. */
@@ -170,14 +176,19 @@ customers.post('/:id/contacts', can('crm.write'), validate({ params: s.idParams,
 export const contacts = Router();
 
 contacts.get('/', validate({ query: listQuery }), async (req, res) => {
-  const { page, limit, q } = req.valid.query;
+  const { page, limit, q, format } = req.valid.query;
   const filter = searchFilter(q, ['name', 'email', 'phone', 'title']);
   if (!seesAll(req)) filter.customerId = { $in: await Customer.distinct('_id', await customerFilter(req)) };
+  if (format === 'csv') {
+    return sendCsv(req, res, 'contacts', Contact.find(filter).sort('name _id').populate('customerId', 'name'), {
+      Name: (c) => c.name, 'Job title': (c) => c.title, Email: (c) => c.email, Phone: (c) => c.phone, Customer: (c) => c.customerId?.name,
+    });
+  }
   const [items, total] = await Promise.all([
     Contact.find(filter).sort('name _id').skip((page - 1) * limit).limit(limit).populate('customerId', 'name'),
     Contact.countDocuments(filter),
   ]);
-  res.json({ page, limit, total, items: items.map(presentContact) });
+  return res.json({ page, limit, total, items: items.map(presentContact) });
 });
 
 async function findContact(req, id) {

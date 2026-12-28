@@ -5,6 +5,7 @@
 export const PERMISSIONS = {
   'organization.update': { group: 'Organization', label: 'Edit organization settings' },
   'audit.read': { group: 'Organization', label: 'View the audit log' },
+  'data.export': { group: 'Organization', label: 'Download the lists they can see as CSV files' },
   'members.read': { group: 'People', label: 'View members' },
   'members.invite': { group: 'People', label: 'Invite members and manage invitations' },
   'members.manage': { group: 'People', label: 'Change roles and deactivate members' },
@@ -49,7 +50,7 @@ export const SYSTEM_ROLES = {
   sales_manager: {
     name: 'Sales manager',
     description: 'Runs the sales team and its pipeline.',
-    permissions: [...manager, 'crm.read', 'crm.write', 'crm.all'],
+    permissions: [...manager, 'data.export', 'crm.read', 'crm.write', 'crm.all'],
   },
   sales_executive: {
     name: 'Sales executive',
@@ -59,17 +60,17 @@ export const SYSTEM_ROLES = {
   hr_manager: {
     name: 'HR manager',
     description: 'Manages recruitment, employees, attendance, leave and payroll preparation.',
-    permissions: [...manager, 'members.invite', 'roles.read', 'departments.manage', 'hr.manage', 'hr.recruit', 'hr.salary'],
+    permissions: [...manager, 'data.export', 'members.invite', 'roles.read', 'departments.manage', 'hr.manage', 'hr.recruit', 'hr.salary'],
   },
   project_manager: {
     name: 'Project manager',
     description: 'Plans projects, assignments and milestones.',
-    permissions: [...manager, 'erp.projects', 'erp.expenses'],
+    permissions: [...manager, 'data.export', 'erp.projects', 'erp.expenses'],
   },
   finance_manager: {
     name: 'Finance manager',
     description: 'Handles invoices, payments, expenses and payroll approval.',
-    permissions: [...manager, 'erp.billing', 'erp.expenses', 'erp.expenses.approve', 'erp.reports', 'hr.payroll.approve'],
+    permissions: [...manager, 'data.export', 'erp.billing', 'erp.expenses', 'erp.expenses.approve', 'erp.reports', 'hr.payroll.approve'],
   },
   employee: {
     name: 'Employee',

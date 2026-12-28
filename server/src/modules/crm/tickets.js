@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { recordAudit } from '../../core/audit.js';
+import { exportable, sendCsv } from '../../core/csv.js';
 import { inTransaction } from '../../core/db.js';
 import { badRequest, conflict, notFound } from '../../core/errors.js';
 import * as s from '../../core/schemas.js';
@@ -45,7 +46,7 @@ const presentReply = (r) => ({ id: r.id, kind: r.kind, body: r.body, author: per
 const reachableCustomers = async (req) => Customer.distinct('_id', await customerFilter(req));
 
 /** Tickets are open to their assignee and to anyone who can open the customer. */
-async function ticketFilter(req) {
+export async function ticketFilter(req) {
   if (seesAll(req)) return {};
   return { $or: [{ assigneeId: req.auth.user._id }, { customerId: { $in: await reachableCustomers(req) } }] };
 }
@@ -70,6 +71,7 @@ router.get(
   '/',
   validate({
     query: s.pageQuery.extend({
+      ...exportable,
       q: s.text(100).default(''),
       // 'unresolved' covers every status that still needs work.
       status: z.enum(['unresolved', ...TICKET_STATUSES]).optional(),
@@ -78,7 +80,7 @@ router.get(
     }),
   }),
   async (req, res) => {
-    const { page, limit, q, status, priority, who } = req.valid.query;
+    const { page, limit, q, status, priority, who, format } = req.valid.query;
     const filter = {
       $and: [
         await ticketFilter(req),
@@ -88,11 +90,16 @@ router.get(
         status ? { status: status === 'unresolved' ? { $ne: 'resolved' } : status } : {},
       ],
     };
+    if (format === 'csv') {
+      return sendCsv(req, res, 'tickets', Ticket.find(filter).sort('-updatedAt -_id').populate(refs), {
+        Number: (t) => t.number, Subject: (t) => t.subject, Customer: (t) => t.customerId?.name, Priority: (t) => t.priority, Status: (t) => t.status, Assignee: (t) => t.assigneeId?.name, Resolution: (t) => t.resolution, Opened: (t) => t.createdAt, Resolved: (t) => t.resolvedAt,
+      });
+    }
     const [items, total] = await Promise.all([
       Ticket.find(filter).sort('-updatedAt -_id').skip((page - 1) * limit).limit(limit).populate(refs),
       Ticket.countDocuments(filter),
     ]);
-    res.json({ page, limit, total, items: items.map(present) });
+    return res.json({ page, limit, total, items: items.map(present) });
   },
 );
 

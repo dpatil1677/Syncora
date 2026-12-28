@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { recordAudit } from '../../core/audit.js';
+import { decimal, exportable, sendCsv } from '../../core/csv.js';
 import { inTransaction } from '../../core/db.js';
 import { badRequest, conflict, notFound } from '../../core/errors.js';
 import { fieldProblem } from '../../core/line-items.js';
@@ -112,21 +113,28 @@ router.get(
   can('erp.expenses', 'erp.expenses.approve'),
   validate({
     query: s.pageQuery.extend({
+      ...exportable,
       q: s.text(100).default(''),
       status: z.enum(EXPENSE_STATUSES).optional(),
       category: z.enum([...EXPENSE_CATEGORIES, SALARIES]).optional(),
     }),
   }),
   async (req, res) => {
-    const { page, limit, q, status, category } = req.valid.query;
+    const { page, limit, q, status, category, format } = req.valid.query;
     const filter = {
       $and: [await expenseFilter(req), searchFilter(q, ['description']), status ? { status } : {}, category ? { category } : {}],
     };
+    if (format === 'csv') {
+      return sendCsv(req, res, 'expenses', Expense.find(filter).sort('-spentOn -_id').populate(refs), {
+        Date: (e) => e.spentOn, Description: (e) => e.description, Category: (e) => e.category, Project: (e) => e.projectId?.name, Amount: (e) => decimal(e.amount, e.currency), Currency: (e) => e.currency, Status: (e) => e.status,
+        'Submitted by': (e) => e.submittedById?.name, 'Decided by': (e) => e.decidedById?.name, Note: (e) => e.note,
+      });
+    }
     const [items, total] = await Promise.all([
       Expense.find(filter).sort('-spentOn -_id').skip((page - 1) * limit).limit(limit).populate(refs),
       Expense.countDocuments(filter),
     ]);
-    res.json({ page, limit, total, items: items.map((e) => presentExpense(e, req)) });
+    return res.json({ page, limit, total, items: items.map((e) => presentExpense(e, req)) });
   },
 );
 

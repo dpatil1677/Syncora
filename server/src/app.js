@@ -28,6 +28,7 @@ import notificationRoutes from './modules/notifications/routes.js';
 import organizationRoutes from './modules/organizations/routes.js';
 import platformRoutes from './modules/platform/routes.js';
 import roleRoutes from './modules/roles/routes.js';
+import searchRoutes from './modules/search/routes.js';
 
 export function createApp({ rateLimiting = true } = {}) {
   const app = express();
@@ -55,6 +56,7 @@ export function createApp({ rateLimiting = true } = {}) {
   // Tenant modules.
   const tenant = [authenticate, requireTenant];
   app.use('/api/dashboard', tenant, dashboardRoutes);
+  app.use('/api/search', tenant, searchRoutes);
   app.use('/api/members', tenant, memberRoutes);
   app.use('/api/roles', tenant, roleRoutes);
   app.use('/api/departments', tenant, departmentRoutes);

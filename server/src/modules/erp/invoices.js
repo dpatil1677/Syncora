@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { recordAudit } from '../../core/audit.js';
+import { decimal, exportable, sendCsv } from '../../core/csv.js';
 import { inTransaction } from '../../core/db.js';
 import { renderDocument, sendPdf } from '../../core/document-pdf.js';
 import { badRequest, conflict, notFound } from '../../core/errors.js';
@@ -105,21 +106,28 @@ export default function invoiceRoutes(limiters) {
     read,
     validate({
       query: s.pageQuery.extend({
+        ...exportable,
         q: s.text(100).default(''),
         state: z.enum(['draft', 'outstanding', 'overdue', 'paid', 'void']).optional(),
       }),
     }),
     async (req, res) => {
-      const { page, limit, q, state } = req.valid.query;
+      const { page, limit, q, state, format } = req.valid.query;
       const byCustomer = q ? { customerId: { $in: await Customer.distinct('_id', searchFilter(q, ['name'])) } } : {};
       const filter = {
         $and: [await viaProjects(req), q ? { $or: [searchFilter(q, ['number']), byCustomer] } : {}, stateFilter(state, today(req))],
       };
+      if (format === 'csv') {
+        return sendCsv(req, res, 'invoices', Invoice.find(filter).sort('-createdAt -_id').populate(refs), {
+          Number: (i) => i.number ?? 'Draft', State: (i) => invoiceSummary(i, req).state, Customer: (i) => i.recipient?.name ?? i.customerId?.name, Project: (i) => i.projectId?.name, Issued: (i) => i.issuedOn, Due: (i) => i.dueDate,
+          'Before tax': (i) => decimal(i.subtotal, i.currency), Tax: (i) => decimal(i.tax, i.currency), Total: (i) => decimal(i.total, i.currency), Balance: (i) => decimal(i.balance, i.currency), Currency: (i) => i.currency,
+        });
+      }
       const [items, total] = await Promise.all([
         Invoice.find(filter).sort('-createdAt -_id').skip((page - 1) * limit).limit(limit).populate(refs),
         Invoice.countDocuments(filter),
       ]);
-      res.json({ page, limit, total, items: items.map((i) => invoiceSummary(i, req)) });
+      return res.json({ page, limit, total, items: items.map((i) => invoiceSummary(i, req)) });
     },
   );
 
