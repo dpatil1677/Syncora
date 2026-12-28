@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { FilterSelect, Options, RecordLink, SearchBox } from '../../components/records.jsx';
 import { Badge, Button, Cell, Empty, Field, FormModal, PageHeader, Pager, Panel, Resource, Table } from '../../components/ui.jsx';
-import { api } from '../../lib/api.js';
+import { api, editing } from '../../lib/api.js';
 import { formatDate, query, useDebounced, useResource } from '../../lib/hooks.js';
 import { formatMoney } from '../../lib/money.js';
 import { useCan } from '../../lib/store.js';
@@ -31,7 +31,7 @@ const toBody = ({ managerId, startDate, dueDate, ...values }) => ({
 
 export function EditProjectModal({ project, onClose, onDone }) {
   return (
-    <FormModal title="Edit project" submitLabel="Save changes" onClose={onClose} onSubmit={(values) => api.put(`/erp/projects/${project.id}`, toBody(values))} onDone={onDone}>
+    <FormModal title="Edit project" submitLabel="Save changes" onClose={onClose} onSubmit={(values) => api.put(`/erp/projects/${project.id}`, toBody(values), editing(project))} onDone={onDone}>
       {(errors) => (
         <>
           <Field label="Name" name="name" defaultValue={project.name} error={errors.name} />

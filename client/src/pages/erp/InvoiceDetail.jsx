@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { daysFromNow, downloadPdf, LineItemEditor, LineItemTable, Totals, useLineItems } from '../../components/line-items.jsx';
 import { BackLink, Options, RecordLink } from '../../components/records.jsx';
 import { Alert, Badge, Button, Cell, ConfirmModal, Empty, Field, FormError, FormModal, PageHeader, Panel, Resource, Section, Table } from '../../components/ui.jsx';
-import { api } from '../../lib/api.js';
+import { api, editing } from '../../lib/api.js';
 import { formatDate, formValues, useAction, useResource } from '../../lib/hooks.js';
 import { formatMoney, toInput, toMinor } from '../../lib/money.js';
 import { useSession } from '../../lib/store.js';
@@ -31,7 +31,7 @@ function InvoiceForm({ invoice, source, projectId, milestoneId: initialMilestone
     const { dueDate, notes } = formValues(event);
     const body = { items: lines.items, dueDate, notes };
     const { ok, result } = await action.run(() =>
-      invoice ? api.put(`/erp/invoices/${invoice.id}`, body) : api.post('/erp/invoices', { ...body, projectId, milestoneId: milestone?.id ?? null }),
+      invoice ? api.put(`/erp/invoices/${invoice.id}`, body, editing(invoice)) : api.post('/erp/invoices', { ...body, projectId, milestoneId: milestone?.id ?? null }),
     );
     if (ok) onDone(result.data.invoice);
   };

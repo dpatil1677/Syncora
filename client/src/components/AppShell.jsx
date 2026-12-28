@@ -8,6 +8,8 @@ import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } fr
 import { api, endSession } from '../lib/api.js';
 import { formatDate, useResource } from '../lib/hooks.js';
 import { useCan, useSession } from '../lib/store.js';
+import { ErrorBoundary } from './ErrorBoundary.jsx';
+import { GlobalSearch } from './GlobalSearch.jsx';
 import { Toaster } from './Toaster.jsx';
 import { Logo } from './ui.jsx';
 
@@ -147,7 +149,8 @@ export default function AppShell() {
     main.current.focus({ preventScroll: true });
   }, [pathname, how]);
 
-  const usable = organization?.status === 'active' && role;
+  const blocked = organization?.settings.requireTwoStep && !user.twoStep;
+  const usable = organization?.status === 'active' && role && !blocked;
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[16.5rem_1fr]">
       <a href="#content" className="fixed top-3 left-3 z-50 -translate-y-20 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-accent shadow-raised transition-transform focus:translate-y-0">
@@ -227,13 +230,16 @@ export default function AppShell() {
         <Toaster />
         <div className="mx-auto max-w-6xl">
           {usable && (
-            <div className="relative z-20 -mt-2 mb-2 flex justify-end">
+            <div className="relative z-20 -mt-2 mb-4 flex items-center justify-between gap-3">
+              <GlobalSearch key={`search-${organization.id}`} />
               <Notifications key={organization.id} />
             </div>
           )}
           {/* Plays again on each page without loading the page twice. */}
           <div key={pathname} className="animate-rise">
-            <Outlet />
+            <ErrorBoundary>
+              <Outlet />
+            </ErrorBoundary>
           </div>
         </div>
       </main>

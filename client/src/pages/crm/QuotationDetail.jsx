@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { daysFromNow, downloadPdf, LineItemEditor, LineItemTable, Totals, useLineItems } from '../../components/line-items.jsx';
 import { Alert, Button, ConfirmModal, Empty, Field, FormError, FormModal, PageHeader, Panel, Resource } from '../../components/ui.jsx';
-import { api } from '../../lib/api.js';
+import { api, editing } from '../../lib/api.js';
 import { formatDate, formValues, useAction, useResource } from '../../lib/hooks.js';
 import { useCan } from '../../lib/store.js';
 import { BackLink, isOpen, QuotationBadge, RecordLink } from './shared.jsx';
@@ -15,7 +15,7 @@ function QuotationForm({ quotation, dealId, currency, onDone, onCancel }) {
   const submit = async (event) => {
     const { validUntil, notes } = formValues(event);
     const body = { items: lines.items, validUntil, notes };
-    const { ok, result } = await action.run(() => (quotation ? api.put(`/crm/quotations/${quotation.id}`, body) : api.post('/crm/quotations', { ...body, dealId })));
+    const { ok, result } = await action.run(() => (quotation ? api.put(`/crm/quotations/${quotation.id}`, body, editing(quotation)) : api.post('/crm/quotations', { ...body, dealId })));
     if (ok) onDone(result.data.quotation);
   };
   const [defaultDate] = useState(() => daysFromNow(30));

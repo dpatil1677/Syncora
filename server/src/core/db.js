@@ -6,7 +6,7 @@ import * as models from '../models/index.js';
 mongoose.set('transactionAsyncLocalStorage', true);
 
 export async function connectDatabase(uri = env.MONGODB_URI) {
-  await mongoose.connect(uri, { serverSelectionTimeoutMS: 30_000 });
+  await mongoose.connect(uri, { serverSelectionTimeoutMS: 10_000 });
   // Unique indexes enforce business rules, so they must exist before the first request.
   await Promise.all(Object.values(models).map((m) => m.init()));
 }

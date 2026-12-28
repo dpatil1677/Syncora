@@ -2,7 +2,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Button, Cell, ConfirmModal, Details, Empty, Field, FormModal, PageHeader, Panel, Resource, Section, Table } from '../../components/ui.jsx';
-import { api } from '../../lib/api.js';
+import { api, editing } from '../../lib/api.js';
 import { useAction, useResource } from '../../lib/hooks.js';
 import { formatMoney } from '../../lib/money.js';
 import { useCan } from '../../lib/store.js';
@@ -15,7 +15,7 @@ import { BackLink, RecordLink, StatusBadge } from './shared.jsx';
 import { PriorityBadge, TicketModal } from './Tickets.jsx';
 
 function ContactModal({ customerId, contact, onClose, onDone }) {
-  const save = (values) => (contact ? api.put(`/crm/contacts/${contact.id}`, values) : api.post(`/crm/customers/${customerId}/contacts`, values));
+  const save = (values) => (contact ? api.put(`/crm/contacts/${contact.id}`, values, editing(contact)) : api.post(`/crm/customers/${customerId}/contacts`, values));
   return (
     <FormModal title={contact ? 'Edit contact' : 'Add contact'} submitLabel={contact ? 'Save changes' : 'Add contact'} onClose={onClose} onSubmit={save} onDone={onDone}>
       {(errors) => (

@@ -161,7 +161,8 @@ export default function Expenses() {
   const [text, setText] = useState('');
   const [filter, setFilter] = useState({ status: '', category: '', page: 1 });
   const [adding, setAdding] = useState(false);
-  const expenses = useResource(`/erp/expenses?${query({ q: useDebounced(text), ...filter })}`);
+  const q = useDebounced(text);
+  const expenses = useResource(`/erp/expenses?${query({ q, ...filter })}`);
   const set = (change) => setFilter((f) => ({ ...f, page: 1, ...change }));
   return (
     <>

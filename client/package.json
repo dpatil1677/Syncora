@@ -8,6 +8,7 @@
     "preview": "vite preview"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^6.4.0",
     "tailwindcss": "^4.3.5",
@@ -24,6 +25,7 @@
     "react-dom": "^19.3.1",
     "react-redux": "^9.3.3",
     "react-router": "^8.5.5",
-    "recharts": "^3.11.3"
+    "recharts": "^3.11.3",
+    "uqr": "^0.1.3"
   }
 }

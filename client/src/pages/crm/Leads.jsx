@@ -1,11 +1,13 @@
-import { Plus } from 'lucide-react';
+import { Plus, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
+import { ExportButton } from '../../components/ExportButton.jsx';
 import { Button, Cell, Empty, Field, FormModal, PageHeader, Pager, Panel, Resource, Table } from '../../components/ui.jsx';
-import { api } from '../../lib/api.js';
+import { api, editing } from '../../lib/api.js';
 import { query, useDebounced, useResource } from '../../lib/hooks.js';
 import { formatMoney, toInput, toMinor } from '../../lib/money.js';
 import { useCan, useSession } from '../../lib/store.js';
+import { ImportLeads } from './ImportLeads.jsx';
 import { FilterSelect, LEAD_STATUSES, Options, OwnerField, ownerOf, RecordLink, SearchBox, StatusBadge } from './shared.jsx';
 
 // Converting a lead sets its last status.
@@ -16,7 +18,7 @@ export function LeadModal({ lead, onClose, onDone }) {
   const currency = lead?.currency ?? organization.settings.currency;
   const save = ({ budget, ownerId, ...values }) => {
     const body = { ...values, budget: toMinor(budget, currency), ...ownerOf({ ownerId }) };
-    return lead ? api.put(`/crm/leads/${lead.id}`, body) : api.post('/crm/leads', body);
+    return lead ? api.put(`/crm/leads/${lead.id}`, body, editing(lead)) : api.post('/crm/leads', body);
   };
   return (
     <FormModal title={lead ? 'Edit lead' : 'Add lead'} submitLabel={lead ? 'Save changes' : 'Add lead'} onClose={onClose} onSubmit={save} onDone={onDone}>
@@ -48,16 +50,23 @@ export default function Leads() {
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
   const [adding, setAdding] = useState(false);
+  const [importing, setImporting] = useState(false);
   const q = useDebounced(text);
   const leads = useResource(`/crm/leads?${query({ q, status, page })}`);
   return (
     <>
       <PageHeader title="Leads" description="People and companies who asked about your work.">
         {can('crm.write') && (
-          <Button onClick={() => setAdding(true)}>
-            <Plus aria-hidden className="size-4" />
-            Add lead
-          </Button>
+          <div className="flex flex-wrap gap-3">
+            <Button variant="secondary" onClick={() => setImporting(true)}>
+              <Upload aria-hidden className="size-4" />
+              Import
+            </Button>
+            <Button onClick={() => setAdding(true)}>
+              <Plus aria-hidden className="size-4" />
+              Add lead
+            </Button>
+          </div>
         )}
       </PageHeader>
       <div className="mb-4 flex flex-wrap gap-3">
@@ -80,6 +89,7 @@ export default function Leads() {
           <option value="">Any status</option>
           <Options of={LEAD_STATUSES} />
         </FilterSelect>
+        <ExportButton path="/crm/leads" filters={{ q, status }} name="leads" />
       </div>
       <Panel>
         <Resource of={leads}>
@@ -110,6 +120,15 @@ export default function Leads() {
           }
         </Resource>
       </Panel>
+      {importing && (
+        <ImportLeads
+          onClose={() => setImporting(false)}
+          onDone={() => {
+            setImporting(false);
+            leads.reload();
+          }}
+        />
+      )}
       {adding && <LeadModal onClose={() => setAdding(false)} onDone={({ lead }) => navigate(`/app/crm/leads/${lead.id}`)} />}
     </>
   );

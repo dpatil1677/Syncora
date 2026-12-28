@@ -5,6 +5,7 @@ import { Alert, Badge, Button, Field, FormError, PageHeader, Panel, Resource } f
 import { api } from '../lib/api.js';
 import { formatDate, formValues, useAction, useResource } from '../lib/hooks.js';
 import { profileChanged, useSession } from '../lib/store.js';
+import { TwoStep } from './TwoStep.jsx';
 
 function describeDevice(ua = '') {
   const browser = [['Edg/', 'Edge'], ['Firefox/', 'Firefox'], ['Chrome/', 'Chrome'], ['Safari/', 'Safari']].find(([k]) => ua.includes(k))?.[1];
@@ -83,6 +84,7 @@ export default function Account() {
         <Profile />
         <Password onChanged={sessions.reload} />
       </Panel>
+      <TwoStep onChanged={sessions.reload} />
       <section className="mt-8">
         <h2 className="mb-3 text-lg font-semibold">Where you are signed in</h2>
         <FormError error={action.error} />

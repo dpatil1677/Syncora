@@ -12,6 +12,7 @@ import {
   createLimiters,
   errorHandler,
   notFoundHandler,
+  requireDatabase,
   requireTenant,
   trackRequest,
 } from './middleware/index.js';
@@ -49,7 +50,7 @@ export function createApp({ rateLimiting = true } = {}) {
   const parseBody = express.json({ limit: '100kb' });
   // The import accepts larger files, and reads them only after checking who is asking.
   const parseSmallBody = (req, res, next) => (req.path === '/crm/leads/import' ? next() : parseBody(req, res, next));
-  app.use('/api', limiters.api, checkOrigin, parseSmallBody, cookieParser());
+  app.use('/api', limiters.api, requireDatabase, checkOrigin, parseSmallBody, cookieParser());
 
   app.use('/api/auth', authRoutes(limiters));
   app.use('/api/organizations', organizationRoutes);

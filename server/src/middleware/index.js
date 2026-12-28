@@ -38,6 +38,15 @@ export function trackRequest(req, res, next) {
   });
 }
 
+const unavailable = () => new HttpError(503, 'UNAVAILABLE', 'Syncora is not available for a moment. Nothing was saved. Try again shortly.');
+
+/** Answers at once while the database is away, instead of leaving people waiting for a timeout. */
+export function requireDatabase(_req, res, next) {
+  if (mongoose.connection.readyState === 1) return next();
+  res.set('Retry-After', '5');
+  throw unavailable();
+}
+
 /** Blocks cross-site browser writes. Matters most for the cookie-based refresh and logout routes. */
 export const checkOrigin = (req, _res, next) => {
   const { origin } = req.headers;
@@ -147,7 +156,7 @@ export const notFoundHandler = () => {
   throw notFound('Endpoint');
 };
 
-// eslint-disable-next-line no-unused-vars -- Express identifies error handlers by their four arguments
+ 
 export function errorHandler(err, req, res, _next) {
   let error = err;
   if (isDuplicateKey(err)) error = conflict('DUPLICATE', 'A record with these details already exists.');
@@ -155,6 +164,7 @@ export function errorHandler(err, req, res, _next) {
   else if (err.type === 'entity.parse.failed') error = badRequest('INVALID_JSON', 'The request body is not valid JSON.');
   else if (err.type === 'entity.too.large') error = new HttpError(413, 'TOO_LARGE', 'The request is too large.');
   else if (err instanceof mongoose.Error.VersionError) error = conflict('CHANGED_MEANWHILE', 'Someone else just changed this. Reload the page and try again.');
+  else if (['MongoNetworkError', 'MongoServerSelectionError', 'MongooseServerSelectionError'].includes(err.name)) error = unavailable();
   // Express and its body parser mark problems with the request itself, such as a malformed address.
   else if (!(err instanceof HttpError) && err.status >= 400 && err.status < 500) error = new HttpError(err.status, 'BAD_REQUEST', 'The request could not be read.');
 

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { FilterSelect, Options, RecordLink, SearchBox } from '../../components/records.jsx';
+import { ExportButton } from '../../components/ExportButton.jsx';
 import { Cell, Empty, PageHeader, Pager, Panel, Resource, Table } from '../../components/ui.jsx';
 import { formatDate, query, useDebounced, useResource } from '../../lib/hooks.js';
 import { formatMoney } from '../../lib/money.js';
@@ -38,7 +39,8 @@ const FILTERS = { '': 'All invoices', outstanding: 'Outstanding', overdue: 'Over
 export default function Invoices() {
   const [text, setText] = useState('');
   const [filter, setFilter] = useState({ state: '', page: 1 });
-  const invoices = useResource(`/erp/invoices?${query({ q: useDebounced(text), ...filter })}`);
+  const q = useDebounced(text);
+  const invoices = useResource(`/erp/invoices?${query({ q, ...filter })}`);
   return (
     <>
       <PageHeader title="Invoices" description="Create an invoice from its project." />
@@ -54,6 +56,7 @@ export default function Invoices() {
         <FilterSelect label="Status" value={filter.state} onChange={(state) => setFilter({ state, page: 1 })}>
           <Options of={FILTERS} />
         </FilterSelect>
+        <ExportButton path="/erp/invoices" filters={{ q, ...filter }} name="invoices" />
       </div>
       <Panel>
         <Resource of={invoices}>

@@ -4,6 +4,7 @@ import { Alert, Badge, Button, Cell, ConfirmModal, Empty, Field, FormError, Moda
 import { api } from '../lib/api.js';
 import { formatDate, formValues, useAction, useResource } from '../lib/hooks.js';
 import { useCan, useSession } from '../lib/store.js';
+import { Handover } from './Handover.jsx';
 
 function RoleAndDepartment({ roles, departments, member, fields, lockRole }) {
   return (
@@ -182,6 +183,11 @@ export default function Members() {
                     <Badge tone={m.status === 'active' ? 'good' : 'neutral'}>{m.status === 'active' ? 'Active' : 'Inactive'}</Badge>
                   </Cell>
                   <Cell className="text-right whitespace-nowrap">
+                    {can('members.manage') && (
+                      <Button variant="ghost" aria-label={`Hand over the work of ${m.name}`} onClick={() => setDialog({ type: 'handover', member: m })}>
+                        Hand over
+                      </Button>
+                    )}
                     {can('members.manage') && canPick && (
                       <Button variant="ghost" aria-label={`Edit ${m.name}`} onClick={() => setDialog({ type: 'edit', member: m })}>
                         Edit
@@ -208,9 +214,10 @@ export default function Members() {
 
       {dialog?.type === 'invite' && <InviteModal {...options} onClose={close} onDone={done} />}
       {dialog?.type === 'edit' && <EditModal {...options} member={dialog.member} isSelf={dialog.member.email === user.email} onClose={close} onDone={done} />}
+      {dialog?.type === 'handover' && <Handover member={dialog.member} members={members.data.items} onClose={close} onDone={done} />}
       {dialog?.type === 'deactivate' && (
         <ConfirmModal title={`Deactivate ${dialog.member.name}?`} confirmLabel="Deactivate" action={status} onClose={close} onConfirm={() => setStatus(dialog.member, 'inactive')}>
-          They lose access to this workspace immediately. Their records stay, and you can reactivate them later.
+          They lose access to this workspace immediately. Their records stay in their name until you use Hand over. You can reactivate them later.
         </ConfirmModal>
       )}
     </>

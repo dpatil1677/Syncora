@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { RecordLink } from '../../components/records.jsx';
+import { ExportButton } from '../../components/ExportButton.jsx';
 import { Badge, Cell, Empty, PageHeader, Pager, Panel, Resource, Table } from '../../components/ui.jsx';
 import { formatDate, useResource } from '../../lib/hooks.js';
 import { formatMoney } from '../../lib/money.js';
@@ -10,7 +11,9 @@ export default function Payments() {
   const payments = useResource(`/erp/payments?page=${page}`);
   return (
     <>
-      <PageHeader title="Payments" description="Money received, newest first. Record a payment on its invoice." />
+      <PageHeader title="Payments" description="Money received, newest first. Record a payment on its invoice.">
+        <ExportButton path="/erp/payments" name="payments" />
+      </PageHeader>
       <Panel>
         <Resource of={payments}>
           {(data) =>

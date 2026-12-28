@@ -20,8 +20,8 @@ export default function Settings() {
   const submit = async (event) => {
     setSaved(false);
     const workingDays = new FormData(event.currentTarget).getAll('workingDays').map(Number);
-    const { name, logoUrl, timezone, currency, workingDays: _, ...contact } = formValues(event);
-    const body = { name, logoUrl, contact, settings: { timezone, currency, workingDays } };
+    const { name, logoUrl, timezone, currency, workingDays: _, requireTwoStep, ...contact } = formValues(event);
+    const body = { name, logoUrl, contact, settings: { timezone, currency, workingDays, requireTwoStep: requireTwoStep === 'on' } };
     const { ok, result } = await action.run(() => api.put('/organizations/current', body));
     if (ok) {
       dispatch(organizationChanged(result.data.organization));
@@ -69,6 +69,14 @@ export default function Settings() {
             <p className={fields['settings.workingDays'] ? 'text-sm text-danger' : 'text-sm text-muted'}>
               {fields['settings.workingDays'] ?? 'Used to count leave and attendance. Leave that was already requested keeps its count. HR sets holidays on the Leave page.'}
             </p>
+          </fieldset>
+          <fieldset>
+            <legend className="mb-1.5 text-sm font-semibold">Security</legend>
+            <label className="flex min-h-10 items-center gap-2 text-sm">
+              <input type="checkbox" name="requireTwoStep" defaultChecked={org.settings.requireTwoStep} />
+              Require two-step verification for everyone in this workspace
+            </label>
+            <p className="text-sm text-muted">People without it are asked to turn it on before they can continue. Turn it on for your own account first.</p>
           </fieldset>
           <Button type="submit" busy={action.busy}>
             Save settings

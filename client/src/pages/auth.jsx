@@ -55,26 +55,26 @@ export function Register() {
   );
 }
 
-// A button, not an automatic request: email scanners open links and would use up the token.
+// Asks for the password as well as the link, so that nobody can register someone else's address and wait for them to click.
 export function VerifyEmail() {
   const token = useLinkToken();
+  const navigate = useNavigate();
   const action = useAction();
-  const [done, setDone] = useState(false);
-  const verify = async () => setDone((await action.run(() => api.post('/auth/verify-email', { token: token ?? '' }))).ok);
+  const submit = async (event) => {
+    const values = formValues(event);
+    const { ok, result } = await action.run(() => api.post('/auth/verify-email', { ...values, token: token ?? '' }));
+    if (!ok) return;
+    startSession(result.data);
+    navigate('/app', { replace: true });
+  };
+  const badLink = action.error?.code === 'TOKEN_INVALID' || action.fields.token;
   return (
-    <GlassPage title={done ? 'Email verified' : 'Verify your email'} intro={done ? 'Your workspace is ready.' : 'Confirm this address to activate your workspace.'}>
-      {done ? (
-        <Link to="/login" className={pillClass}>
-          Sign in
-        </Link>
-      ) : (
-        <div className="space-y-4">
-          {action.error && <Alert>{action.error.fields.token ? 'This link is not valid.' : action.error.message} Sign in to request a new link.</Alert>}
-          <PillButton type="button" busy={action.busy} onClick={verify}>
-            Verify email
-          </PillButton>
-        </div>
-      )}
+    <GlassPage title="Verify your email" intro="Enter the password you signed up with to open your workspace." footer={<GlassLink to="/login">Go to sign in</GlassLink>}>
+      <form onSubmit={submit} noValidate className="space-y-5">
+        {badLink ? <Alert>This link is invalid, expired or already used. Sign in to request a new one.</Alert> : <FormError error={action.error} />}
+        <LineField label="Password" name="password" type="password" autoComplete="current-password" error={action.fields.password} />
+        <PillButton busy={action.busy}>Verify email</PillButton>
+      </form>
     </GlassPage>
   );
 }
@@ -141,6 +141,7 @@ export function AcceptInvite() {
   const navigate = useNavigate();
   const action = useAction();
   const [lookup, setLookup] = useState({ invite: null, error: null });
+  const [needsCode, setNeedsCode] = useState(false);
 
   useEffect(() => {
     api
@@ -152,7 +153,8 @@ export function AcceptInvite() {
   const submit = async (event) => {
     const values = formValues(event);
     const { ok, result } = await action.run(() => api.post('/invitations/accept', { ...values, token }));
-    if (ok) {
+    if (ok && result.data.secondStep) setNeedsCode(true);
+    else if (ok) {
       startSession(result.data);
       navigate('/app', { replace: true });
     }
@@ -187,6 +189,7 @@ export function AcceptInvite() {
           hint={invite.hasAccount ? undefined : PASSWORD_HINT}
           error={action.fields.password}
         />
+        {needsCode && <LineField label="Code from your authenticator app" name="code" autoComplete="one-time-code" autoFocus error={action.fields.code} />}
         <PillButton busy={action.busy}>Join workspace</PillButton>
       </form>
     </GlassPage>

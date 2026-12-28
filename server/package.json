@@ -12,6 +12,9 @@
     "super-admin": "node --env-file-if-exists=.env scripts/super-admin.js",
     "reset-two-step": "node --env-file-if-exists=.env scripts/reset-two-step.js",
     "docs:api": "node scripts/routes.js",
+    "backup": "node --env-file-if-exists=.env scripts/backup.js",
+    "restore": "node scripts/backup.js --restore",
+    "ops-check": "node scripts/ops-check.js",
     "test": "NODE_OPTIONS=--experimental-vm-modules jest"
   },
   "jest": {
@@ -22,7 +25,11 @@
     "setupFiles": [
       "./tests/env.js"
     ],
-    "testTimeout": 20000
+    "testTimeout": 20000,
+    "collectCoverageFrom": [
+      "src/**/*.js",
+      "!src/index.js"
+    ]
   },
   "dependencies": {
     "@expo-google-fonts/noto-sans-devanagari": "^0.4.2",

@@ -29,6 +29,7 @@ const GOOGLE_PROBLEMS = {
   cancelled: 'Google sign-in was cancelled.',
   no_account: 'No verified Syncora account uses that Google address. Sign up first, or accept your invitation.',
   use_password: 'That Google account cannot be used for this address. Sign in with your password.',
+  two_step: 'This account uses two-step verification. Sign in with your password and code.',
   failed: 'Google sign-in did not work. Please try again.',
 };
 const roundButton = 'flex size-11 items-center justify-center rounded-full bg-white shadow-sm transition-transform hover:scale-105';
@@ -42,13 +43,39 @@ export function Login() {
     const code = params.get('google');
     return code && (GOOGLE_PROBLEMS[code] ?? GOOGLE_PROBLEMS.failed);
   });
+  // The password step, kept in memory while the code is asked for.
+  const [first, setFirst] = useState(null);
   const submit = async (event) => {
-    const values = formValues(event);
+    const values = { ...first, ...formValues(event) };
     setEmail(values.email);
     setNotice(null);
     const { ok, result } = await action.run(() => api.post('/auth/login', { ...values, remember }));
-    if (ok) startSession(result.data);
+    if (!ok) return;
+    if (result.data.secondStep) setFirst(values);
+    else startSession(result.data);
   };
+
+  if (first) {
+    return (
+      <GlassPage title="One more step" intro="Enter the code from your authenticator app, or one of your recovery codes.">
+        <form key="code" onSubmit={submit} noValidate className="space-y-5">
+          <FormError error={action.error} />
+          <LineField label="Code" name="code" autoComplete="one-time-code" autoCapitalize="none" maxLength={20} autoFocus error={action.fields.code} />
+          <PillButton busy={action.busy}>Sign in</PillButton>
+        </form>
+        <button
+          type="button"
+          onClick={() => {
+            setFirst(null);
+            action.clear();
+          }}
+          className="mx-auto mt-5 block text-sm font-medium underline-offset-4 hover:underline"
+        >
+          Back
+        </button>
+      </GlassPage>
+    );
+  }
 
   return (
     <GlassPage

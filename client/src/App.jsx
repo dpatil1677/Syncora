@@ -1,44 +1,15 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router';
+import { Link, Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router';
 import AppShell from './components/AppShell.jsx';
-import { Button, Empty, Loading } from './components/ui.jsx';
+import { Button, buttonClass, Empty, Loading, PageHeader } from './components/ui.jsx';
 import { restoreSession } from './lib/api.js';
 import { useCan, useSession } from './lib/store.js';
 import Account from './pages/Account.jsx';
 import AuditLog from './pages/AuditLog.jsx';
 import { AcceptInvite, ForgotPassword, Register, ResetPassword, VerifyEmail } from './pages/auth.jsx';
 import { Login } from './pages/Login.jsx';
-import Activities from './pages/crm/Activities.jsx';
-import CustomerDetail from './pages/crm/CustomerDetail.jsx';
-import Customers from './pages/crm/Customers.jsx';
-import DealDetail from './pages/crm/DealDetail.jsx';
-import Deals from './pages/crm/Deals.jsx';
-import LeadDetail from './pages/crm/LeadDetail.jsx';
-import Leads from './pages/crm/Leads.jsx';
-import { NewQuotation, QuotationDetail } from './pages/crm/QuotationDetail.jsx';
-import Quotations from './pages/crm/Quotations.jsx';
-import TicketDetail from './pages/crm/TicketDetail.jsx';
-import Tickets from './pages/crm/Tickets.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Departments from './pages/Departments.jsx';
-import Expenses from './pages/erp/Expenses.jsx';
-import { InvoiceDetail, NewInvoice } from './pages/erp/InvoiceDetail.jsx';
-import Invoices from './pages/erp/Invoices.jsx';
-import Payments from './pages/erp/Payments.jsx';
-import ProjectDetail from './pages/erp/ProjectDetail.jsx';
-import Projects from './pages/erp/Projects.jsx';
-import Tasks from './pages/erp/Tasks.jsx';
-import Attendance from './pages/hr/Attendance.jsx';
-import CandidateDetail from './pages/hr/CandidateDetail.jsx';
-import EmployeeDetail from './pages/hr/EmployeeDetail.jsx';
-import Employees from './pages/hr/Employees.jsx';
-import JobDetail from './pages/hr/JobDetail.jsx';
-import Leave from './pages/hr/Leave.jsx';
-import Payroll from './pages/hr/Payroll.jsx';
-import PayrollDetail from './pages/hr/PayrollDetail.jsx';
-import Payslips from './pages/hr/Payslips.jsx';
-import Profile from './pages/hr/Profile.jsx';
-import Recruitment from './pages/hr/Recruitment.jsx';
 import Landing from './pages/Landing.jsx';
 import Members from './pages/Members.jsx';
 import Platform from './pages/Platform.jsx';
@@ -46,8 +17,39 @@ import Roles from './pages/Roles.jsx';
 import Settings from './pages/Settings.jsx';
 import Workspaces from './pages/Workspaces.jsx';
 
-// Loaded on demand, because the chart library is large.
+// Loaded when first opened, so signing in does not download every module.
 const Reports = lazy(() => import('./pages/crm/Reports.jsx'));
+const Activities = lazy(() => import('./pages/crm/Activities.jsx'));
+const CustomerDetail = lazy(() => import('./pages/crm/CustomerDetail.jsx'));
+const Customers = lazy(() => import('./pages/crm/Customers.jsx'));
+const DealDetail = lazy(() => import('./pages/crm/DealDetail.jsx'));
+const Deals = lazy(() => import('./pages/crm/Deals.jsx'));
+const LeadDetail = lazy(() => import('./pages/crm/LeadDetail.jsx'));
+const Leads = lazy(() => import('./pages/crm/Leads.jsx'));
+const Quotations = lazy(() => import('./pages/crm/Quotations.jsx'));
+const TicketDetail = lazy(() => import('./pages/crm/TicketDetail.jsx'));
+const Tickets = lazy(() => import('./pages/crm/Tickets.jsx'));
+const Expenses = lazy(() => import('./pages/erp/Expenses.jsx'));
+const Invoices = lazy(() => import('./pages/erp/Invoices.jsx'));
+const Payments = lazy(() => import('./pages/erp/Payments.jsx'));
+const ProjectDetail = lazy(() => import('./pages/erp/ProjectDetail.jsx'));
+const Projects = lazy(() => import('./pages/erp/Projects.jsx'));
+const Tasks = lazy(() => import('./pages/erp/Tasks.jsx'));
+const Attendance = lazy(() => import('./pages/hr/Attendance.jsx'));
+const CandidateDetail = lazy(() => import('./pages/hr/CandidateDetail.jsx'));
+const EmployeeDetail = lazy(() => import('./pages/hr/EmployeeDetail.jsx'));
+const Employees = lazy(() => import('./pages/hr/Employees.jsx'));
+const JobDetail = lazy(() => import('./pages/hr/JobDetail.jsx'));
+const Leave = lazy(() => import('./pages/hr/Leave.jsx'));
+const Payroll = lazy(() => import('./pages/hr/Payroll.jsx'));
+const PayrollDetail = lazy(() => import('./pages/hr/PayrollDetail.jsx'));
+const Payslips = lazy(() => import('./pages/hr/Payslips.jsx'));
+const Profile = lazy(() => import('./pages/hr/Profile.jsx'));
+const Recruitment = lazy(() => import('./pages/hr/Recruitment.jsx'));
+const NewQuotation = lazy(() => import('./pages/crm/QuotationDetail.jsx').then((m) => ({ default: m.NewQuotation })));
+const QuotationDetail = lazy(() => import('./pages/crm/QuotationDetail.jsx').then((m) => ({ default: m.QuotationDetail })));
+const InvoiceDetail = lazy(() => import('./pages/erp/InvoiceDetail.jsx').then((m) => ({ default: m.InvoiceDetail })));
+const NewInvoice = lazy(() => import('./pages/erp/InvoiceDetail.jsx').then((m) => ({ default: m.NewInvoice })));
 const FinancialReport = lazy(() => import('./pages/erp/FinancialReport.jsx'));
 
 function SignedIn() {
@@ -64,8 +66,9 @@ function SignedOut() {
 }
 
 function InWorkspace() {
-  const { organization, role } = useSession();
+  const { user, organization, role } = useSession();
   if (organization?.status !== 'active' || !role) return <Navigate to="/workspaces" replace />;
+  if (organization.settings.requireTwoStep && !user.twoStep) return <Navigate to="/account" replace />;
   // Remount on workspace change so no page keeps another company's data.
   return <Outlet key={organization.id} />;
 }
@@ -74,6 +77,18 @@ function Allowed({ permission, children }) {
   const can = useCan();
   return [permission].flat().some(can) ? children : <Empty title="You do not have access to this page">Ask an administrator if you need it.</Empty>;
 }
+
+/** For mistyped addresses and old links. */
+const NotFound = () => (
+  <main className="grid min-h-screen place-items-center">
+    <div className="text-center">
+      <PageHeader title="Page not found" />
+      <Link to="/app" className={buttonClass()}>
+        Go to your dashboard
+      </Link>
+    </div>
+  </main>
+);
 
 /** Starts a detail page afresh for each record. */
 const byId = (Page) =>
@@ -171,9 +186,10 @@ export default function App() {
               }
             />
           ))}
+          <Route path="*" element={<Empty title="Page not found">Check the address, or choose a page from the menu.</Empty>} />
         </Route>
       </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }

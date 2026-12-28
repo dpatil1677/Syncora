@@ -2,8 +2,9 @@ import clsx from 'clsx';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { ExportButton } from '../../components/ExportButton.jsx';
 import { Button, Field, FormError, FormModal, PageHeader, Resource } from '../../components/ui.jsx';
-import { api } from '../../lib/api.js';
+import { api, editing } from '../../lib/api.js';
 import { formatDate, query, useAction, useResource } from '../../lib/hooks.js';
 import { formatMoney, toInput, toMinor } from '../../lib/money.js';
 import { useCan, useSession } from '../../lib/store.js';
@@ -16,7 +17,7 @@ export function DealModal({ deal, customer, onClose, onDone }) {
   const save = ({ title, amount, expectedCloseDate, probability, ownerId, customerId }) => {
     const body = { title, amount: toMinor(amount, currency), expectedCloseDate: expectedCloseDate || null, ...ownerOf({ ownerId }) };
     return deal
-      ? api.put(`/crm/deals/${deal.id}`, { ...body, probability: probability === '' ? null : Number(probability) })
+      ? api.put(`/crm/deals/${deal.id}`, { ...body, probability: probability === '' ? null : Number(probability) }, editing(deal))
       : api.post('/crm/deals', { ...body, customerId: customer?.id ?? customerId });
   };
   return (
@@ -114,6 +115,7 @@ export default function Deals() {
               ))}
             </FilterSelect>
           )}
+          <ExportButton path="/crm/deals" filters={{ ownerId }} name="deals" />
           {writable && (
             <Button onClick={() => setDialog({ add: true })}>
               <Plus aria-hidden className="size-4" />

@@ -1,8 +1,9 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
+import { ExportButton } from '../../components/ExportButton.jsx';
 import { Badge, Button, Cell, Empty, Field, FormModal, PageHeader, Pager, Panel, Resource, Table } from '../../components/ui.jsx';
-import { api } from '../../lib/api.js';
+import { api, editing } from '../../lib/api.js';
 import { formatDate, query, useDebounced, useResource } from '../../lib/hooks.js';
 import { useCan } from '../../lib/store.js';
 import { CustomerPicker, FilterSelect, Options, OwnerField, RecordLink, SearchBox, StatusBadge, TICKET_PRIORITIES, TICKET_STATUSES } from './shared.jsx';
@@ -13,7 +14,7 @@ export const PriorityBadge = ({ value }) => <Badge tone={value === 'urgent' || v
 export function TicketModal({ ticket, customer, onClose, onDone }) {
   const save = ({ subject, description, priority, assigneeId, customerId }) => {
     const body = { subject, description, priority, ...(assigneeId && { assigneeId }) };
-    return ticket ? api.put(`/crm/tickets/${ticket.id}`, body) : api.post('/crm/tickets', { ...body, customerId: customer?.id ?? customerId });
+    return ticket ? api.put(`/crm/tickets/${ticket.id}`, body, editing(ticket)) : api.post('/crm/tickets', { ...body, customerId: customer?.id ?? customerId });
   };
   return (
     <FormModal title={ticket ? `Edit ${ticket.number}` : 'Add ticket'} submitLabel={ticket ? 'Save changes' : 'Add ticket'} onClose={onClose} onSubmit={save} onDone={onDone}>
@@ -74,6 +75,7 @@ export default function Tickets() {
         <FilterSelect label="Assigned to" value={filter.who} onChange={(who) => set({ who })}>
           <Options of={{ everyone: 'Assigned to anyone', me: 'Assigned to me' }} />
         </FilterSelect>
+        <ExportButton path="/crm/tickets" filters={{ q, ...filter }} name="tickets" />
       </div>
       <Panel>
         <Resource of={tickets}>

@@ -1,3 +1,5 @@
+import { afterAll, beforeAll, expect, test } from '@jest/globals';
+import mongoose from 'mongoose';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { sendDueReminders } from '../src/modules/crm/reminders.js';
@@ -68,4 +70,13 @@ test('BUG-005 one broken reminder does not hold up the others', async () => {
   await sendDueReminders(new Date(Date.now() + 5000)).catch(() => {});
   const { items } = (await admin.get('/notifications')).body;
   expect(items.map((n) => n.message)).toContain('Due now: Works');
+});
+
+test('BUG-007 a lost database is reported at once, and as temporary', async () => {
+  const admin = await registerCompany('Outage');
+  Object.defineProperty(mongoose.connection, 'readyState', { get: () => 0, configurable: true });
+  const res = await admin.get('/crm/leads');
+  delete mongoose.connection.readyState; // back to the real one
+  expect([res.status, res.body.error.code, res.headers['retry-after']]).toEqual([503, 'UNAVAILABLE', '5']);
+  await admin.get('/crm/leads').expect(200);
 });

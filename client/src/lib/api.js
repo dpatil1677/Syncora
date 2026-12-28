@@ -64,6 +64,9 @@ api.interceptors.response.use(undefined, async (error) => {
   throw error;
 });
 
+/** Sent with an edit, so the server can refuse it when someone else saved in the meantime. */
+export const editing = (record) => ({ headers: { 'If-Match': String(record.version) } });
+
 /** Turns any request failure into { message, code, fields } for display. */
 export function describeError(error) {
   const body = error.response?.data?.error;

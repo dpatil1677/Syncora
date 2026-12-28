@@ -2,8 +2,9 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { FilterSelect, Options, RecordLink, SearchBox } from '../../components/records.jsx';
+import { ExportButton } from '../../components/ExportButton.jsx';
 import { Badge, Button, Cell, Empty, Field, FormModal, PageHeader, Pager, Panel, Resource, Table } from '../../components/ui.jsx';
-import { api } from '../../lib/api.js';
+import { api, editing } from '../../lib/api.js';
 import { query, useDebounced, useResource } from '../../lib/hooks.js';
 import { useCan, useSession } from '../../lib/store.js';
 import { EMPLOYMENT_TYPES, useClock } from './shared.jsx';
@@ -66,7 +67,7 @@ export function EmployeeModal({ employee, onClose, onDone }) {
   const managers = withCurrent(everyone.filter((e) => e.id !== employee?.id), employee?.manager);
   const save = (values) => {
     const body = { ...values, departmentId: values.departmentId || null, managerId: values.managerId || null, dateOfBirth: values.dateOfBirth || null };
-    if (employee) return api.put(`/hr/employees/${employee.id}`, body);
+    if (employee) return api.put(`/hr/employees/${employee.id}`, body, editing(employee));
     return api.post('/hr/employees', { ...body, email: account.email || values.email, roleId: values.roleId || undefined });
   };
   return (
@@ -108,7 +109,8 @@ export default function Employees() {
   const [text, setText] = useState('');
   const [filter, setFilter] = useState({ status: 'active', departmentId: '', page: 1 });
   const [adding, setAdding] = useState(false);
-  const employees = useResource(`/hr/employees?${query({ q: useDebounced(text), ...filter })}`);
+  const q = useDebounced(text);
+  const employees = useResource(`/hr/employees?${query({ q, ...filter })}`);
   const departments = useResource(can('departments.read') ? '/departments' : null).data?.items ?? [];
   const set = (change) => setFilter((f) => ({ ...f, page: 1, ...change }));
   return (
@@ -137,6 +139,7 @@ export default function Employees() {
           <option value="">Any department</option>
           <Choices items={departments} />
         </FilterSelect>
+        <ExportButton path="/hr/employees" filters={{ q, ...filter }} name="employees" />
       </div>
       <Panel>
         <Resource of={employees}>

@@ -1,8 +1,9 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
+import { ExportButton } from '../../components/ExportButton.jsx';
 import { Button, Cell, Empty, Field, FormModal, PageHeader, Pager, Panel, Resource, Table, Tabs } from '../../components/ui.jsx';
-import { api } from '../../lib/api.js';
+import { api, editing } from '../../lib/api.js';
 import { query, useDebounced, useResource } from '../../lib/hooks.js';
 import { useCan } from '../../lib/store.js';
 import { OwnerField, ownerOf, RecordLink, SearchBox } from './shared.jsx';
@@ -10,7 +11,7 @@ import { OwnerField, ownerOf, RecordLink, SearchBox } from './shared.jsx';
 export function CustomerModal({ customer, onClose, onDone }) {
   const save = ({ ownerId, ...values }) => {
     const body = { ...values, ...ownerOf({ ownerId }) };
-    return customer ? api.put(`/crm/customers/${customer.id}`, body) : api.post('/crm/customers', body);
+    return customer ? api.put(`/crm/customers/${customer.id}`, body, editing(customer)) : api.post('/crm/customers', body);
   };
   return (
     <FormModal title={customer ? 'Edit customer' : 'Add customer'} submitLabel={customer ? 'Save changes' : 'Add customer'} onClose={onClose} onSubmit={save} onDone={onDone}>
@@ -59,7 +60,7 @@ function List({ view }) {
   const resource = useResource(`/crm/${view}?${query({ q, page })}`);
   return (
     <>
-      <div className="mb-4 flex">
+      <div className="mb-4 flex flex-wrap gap-3">
         <SearchBox
           label={`Search ${view}`}
           value={text}
@@ -68,6 +69,7 @@ function List({ view }) {
             setPage(1);
           }}
         />
+        <ExportButton path={`/crm/${view}`} filters={{ q }} name={view} />
       </div>
       <Panel>
         <Resource of={resource}>
