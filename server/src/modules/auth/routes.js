@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { env, isProduction } from '../../config/env.js';
 import { notFound } from '../../core/errors.js';
+import { log } from '../../core/logger.js';
 import * as s from '../../core/schemas.js';
 import { authenticate, validate } from '../../middleware/index.js';
 import { Session, User } from '../../models/index.js';
@@ -51,10 +52,9 @@ export default function authRoutes(limiters) {
     },
   );
 
-  router.post('/verify-email', limiters.auth, validate({ body: z.object({ token: s.token }) }), async (req, res) => {
-    await auth.verifyEmail(req.valid.body.token);
-    res.json({ message: 'Email verified. You can sign in now.' });
-  });
+  router.post('/verify-email', limiters.auth, validate({ body: z.object({ token: s.token, password: s.existingPassword }) }), async (req, res) =>
+    respondWithSession(res, await auth.verifyEmail(req.valid.body, clientInfo(req))),
+  );
 
   router.post('/resend-verification', limiters.auth, emailOnly, async (req, res) => {
     await auth.resendVerification(req.valid.body.email);
@@ -63,7 +63,7 @@ export default function authRoutes(limiters) {
 
   router.post(
     '/login',
-    limiters.auth,
+    limiters.signIn,
     limiters.login,
     validate({ body: z.object({ email: s.email, password: s.existingPassword, remember: z.boolean().default(true) }) }),
     async (req, res) =>
@@ -75,11 +75,11 @@ export default function authRoutes(limiters) {
   const flowCookie = { ...cookieOptions, sameSite: 'lax', path: '/api/auth/google' };
   const toLogin = (res, err) => {
     const code = err instanceof GoogleError ? err.code : 'failed';
-    if (code === 'failed') console.error('Google sign-in failed:', err.cause?.message ?? err.message);
+    if (code === 'failed') log.error('Google sign-in failed', { reason: err.cause?.message ?? err.message });
     res.redirect(`/login?google=${code}`);
   };
 
-  router.get('/google', limiters.auth, (req, res) => {
+  router.get('/google', limiters.google, (req, res) => {
     try {
       const { flow, url } = beginGoogle(req.query.remember !== '0');
       res.cookie(GOOGLE_COOKIE, JSON.stringify(flow), { ...flowCookie, maxAge: 10 * 60_000 });
@@ -89,7 +89,7 @@ export default function authRoutes(limiters) {
     }
   });
 
-  router.get('/google/callback', limiters.auth, async (req, res) => {
+  router.get('/google/callback', limiters.google, async (req, res) => {
     res.clearCookie(GOOGLE_COOKIE, flowCookie).set('Cache-Control', 'no-store');
     try {
       const flow = parseFlow(req.cookies[GOOGLE_COOKIE]);

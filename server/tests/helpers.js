@@ -42,8 +42,7 @@ export const login = (email, password = PASSWORD) => post('/auth/login', { email
 
 export async function registerCompany(organizationName, email = uniqueEmail('admin')) {
   await post('/auth/register', { organizationName, name: `${organizationName} Admin`, email, password: PASSWORD }).expect(201);
-  await post('/auth/verify-email', { token: lastMail(email).token }).expect(200);
-  return clientFor(await login(email).expect(200));
+  return clientFor(await post('/auth/verify-email', { token: lastMail(email).token, password: PASSWORD }).expect(200));
 }
 
 export const roleId = async (admin, systemKey) =>

@@ -20,8 +20,8 @@ describe('registration and verification', () => {
     expect((await login(email)).body.error.code).toBe('EMAIL_NOT_VERIFIED');
 
     const { token } = lastMail(email);
-    await post('/auth/verify-email', { token }).expect(200);
-    await post('/auth/verify-email', { token }).expect(400); // single use
+    await post('/auth/verify-email', { token, password: PASSWORD }).expect(200);
+    await post('/auth/verify-email', { token, password: PASSWORD }).expect(400); // single use
 
     const { body } = await login(email).expect(200);
     expect(body.organization).toMatchObject({ name: 'Acme', status: 'active' });
@@ -45,8 +45,8 @@ describe('registration and verification', () => {
     await post('/auth/register', { ...base, organizationName: 'First', password: 'first-password' });
     const { token: stale } = lastMail(email);
     await post('/auth/register', { ...base, organizationName: 'Second', password: PASSWORD });
-    await post('/auth/verify-email', { token: stale }).expect(400);
-    await post('/auth/verify-email', { token: lastMail(email).token }).expect(200);
+    await post('/auth/verify-email', { token: stale, password: PASSWORD }).expect(400);
+    await post('/auth/verify-email', { token: lastMail(email).token, password: PASSWORD }).expect(200);
     await login(email, 'first-password').expect(401);
     expect((await login(email)).body.workspaces.map((w) => w.name)).toEqual(['Second']);
   });

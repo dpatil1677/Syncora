@@ -54,12 +54,23 @@ export async function register({ organizationName, name, email, password }) {
   mailer.sendVerification(user, token);
 }
 
-export async function verifyEmail(token) {
-  await inTransaction(async () => {
+/**
+ * The link proves who owns the inbox, and the password who registered. Asking for both stops
+ * someone from registering another person's address and waiting for them to click.
+ */
+export async function verifyEmail({ token, password }, client) {
+  const pending = await AuthToken.findOne({ tokenHash: hashToken(token), type: 'verify_email', expiresAt: { $gt: new Date() } });
+  const user = pending && (await User.findById(pending.userId).select('+passwordHash'));
+  if (user && !(await verifyPassword(password, user.passwordHash))) {
+    throw unauthorized('INVALID_CREDENTIALS', 'That is not the password this account was created with. If you did not sign up, close this page.');
+  }
+  const verified = await inTransaction(async () => {
     const userId = await consumeToken(token, 'verify_email');
     await User.updateOne({ _id: userId }, { emailVerifiedAt: new Date() });
     await Organization.updateMany({ createdBy: userId, status: 'pending' }, { status: 'active' });
+    return userId;
   });
+  return startSession(verified, client);
 }
 
 export async function resendVerification(email) {

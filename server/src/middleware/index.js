@@ -1,9 +1,11 @@
+import { randomUUID } from 'node:crypto';
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import mongoose from 'mongoose';
 import { env, isProduction } from '../config/env.js';
 import { enterContext, runInTenant } from '../core/context.js';
 import { isDuplicateKey } from '../core/db.js';
 import { badRequest, conflict, forbidden, HttpError, notFound, unauthorized } from '../core/errors.js';
+import { log } from '../core/logger.js';
 import { permissionsOf } from '../core/permissions.js';
 import { verifyAccessToken } from '../core/tokens.js';
 import { Membership, Organization, Session, User } from '../models/index.js';
@@ -20,6 +22,21 @@ export const validate = (schemas) => (req, _res, next) => {
   if (issues.length) throw badRequest('VALIDATION_FAILED', 'Check the highlighted fields.', issues);
   next();
 };
+
+/** Gives each request an ID that appears in its log lines and in the reply, and logs how it went. */
+export function trackRequest(req, res, next) {
+  const requestId = randomUUID();
+  const started = process.hrtime.bigint();
+  const path = req.originalUrl.split('?')[0]; // search text can hold personal data
+  res.set('X-Request-Id', requestId);
+  enterContext({ requestId }, () => {
+    res.on('finish', () => {
+      if (!isProduction || path === '/api/health') return;
+      log.info('request', { requestId, method: req.method, path, status: res.statusCode, ms: Math.round(Number(process.hrtime.bigint() - started) / 1e6) });
+    });
+    next();
+  });
+}
 
 /** Blocks cross-site browser writes. Matters most for the cookie-based refresh and logout routes. */
 export const checkOrigin = (req, _res, next) => {
@@ -86,6 +103,15 @@ export const requireSuperAdmin = (req, _res, next) => {
   next();
 };
 
+/** Signed-in people are counted one by one, because a whole office can share an address. */
+function personOrAddress(req) {
+  try {
+    return `user:${verifyAccessToken(req.headers.authorization.slice(7)).sub}`;
+  } catch {
+    return ipKeyGenerator(req.ip);
+  }
+}
+
 /** In-memory limits, which suit a single API instance. Use a shared store before scaling out. */
 export function createLimiters(enabled) {
   const make = (options) =>
@@ -100,9 +126,12 @@ export function createLimiters(enabled) {
       ...options,
     });
   return {
-    api: make({ windowMs: 60_000, limit: 300 }),
+    api: make({ windowMs: 60_000, limit: 300, keyGenerator: personOrAddress }),
     auth: make({ limit: 50 }),
-    email: make({ limit: 30 }),
+    // Only failures count here, so everyone in an office can sign in at nine o'clock.
+    signIn: make({ limit: 50, skipSuccessfulRequests: true }),
+    google: make({ limit: 300 }),
+    email: make({ limit: 30, keyGenerator: personOrAddress }),
     login: make({
       limit: 10,
       skipSuccessfulRequests: true,
@@ -122,12 +151,15 @@ export function errorHandler(err, req, res, _next) {
   else if (err instanceof mongoose.Error.ValidationError) error = badRequest('VALIDATION_FAILED', 'Some values are invalid.');
   else if (err.type === 'entity.parse.failed') error = badRequest('INVALID_JSON', 'The request body is not valid JSON.');
   else if (err.type === 'entity.too.large') error = new HttpError(413, 'TOO_LARGE', 'The request is too large.');
+  else if (err instanceof mongoose.Error.VersionError) error = conflict('CHANGED_MEANWHILE', 'Someone else just changed this. Reload the page and try again.');
+  // Express and its body parser mark problems with the request itself, such as a malformed address.
+  else if (!(err instanceof HttpError) && err.status >= 400 && err.status < 500) error = new HttpError(err.status, 'BAD_REQUEST', 'The request could not be read.');
 
   if (!(error instanceof HttpError)) {
-    console.error(`${req.method} ${req.path}`, err);
+    log.error('Request failed', { method: req.method, path: req.path, err });
     error = new HttpError(500, 'INTERNAL', 'Something went wrong on our side.', isProduction ? undefined : err.message);
   }
   res.status(error.status).json({
-    error: { code: error.code, message: error.message, details: error.details },
+    error: { code: error.code, message: error.message, details: error.details, ...(error.status === 500 && { requestId: res.get('X-Request-Id') }) },
   });
 }

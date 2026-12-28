@@ -13,6 +13,7 @@ import {
   errorHandler,
   notFoundHandler,
   requireTenant,
+  trackRequest,
 } from './middleware/index.js';
 import auditRoutes from './modules/audit/routes.js';
 import authRoutes from './modules/auth/routes.js';
@@ -33,6 +34,7 @@ export function createApp({ rateLimiting = true } = {}) {
   const limiters = createLimiters(rateLimiting);
 
   app.set('trust proxy', env.TRUST_PROXY);
+  app.use(trackRequest);
   app.use(
     helmet({ contentSecurityPolicy: { directives: { 'img-src': ["'self'", 'data:', 'https:'] } } }),
   );

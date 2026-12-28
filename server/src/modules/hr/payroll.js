@@ -14,7 +14,7 @@ import { today } from './access.js';
 import { monthBounds, overlapping } from './days.js';
 import { calculatePayroll, isOutdated, payTotals, saveSlips } from './payroll-calc.js';
 import { presentSlip } from './payslips.js';
-import { lineAmount, lineName } from './salaries.js';
+import { assertNotOwnPay, lineAmount, lineName } from './salaries.js';
 
 const adjustmentsBody = z.object({
   adjustments: z
@@ -148,6 +148,7 @@ router.put(
       const found = await lockPayroll(req.valid.params.id, 'draft');
       const slip = await Payslip.findOne({ _id: req.valid.params.slipId, payrollId: found._id });
       if (!slip) throw notFound('Salary slip');
+      await assertNotOwnPay(req, await Employee.findById(slip.employeeId));
       slip.set(req.valid.body);
       slip.set(payTotals(slip));
       await slip.save();

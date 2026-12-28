@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import { env, isProduction } from '../config/env.js';
+import { log } from './logger.js';
 
 /** Messages captured in tests. */
 export const outbox = [];
@@ -48,7 +49,7 @@ async function send({ to, subject, text, action, replyTo, attachments }) {
     try {
       await transport.sendMail(message);
     } catch (err) {
-      console.error('Email delivery failed:', err.message);
+      log.error('Email delivery failed', { reason: err.message });
       return false;
     }
   } else {

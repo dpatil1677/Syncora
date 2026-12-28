@@ -1,5 +1,6 @@
 import { runInTenant, runUnscoped } from '../../core/context.js';
 import { inTransaction } from '../../core/db.js';
+import { log } from '../../core/logger.js';
 import { Activity, Notification } from '../../models/index.js';
 
 const BATCH = 100;
@@ -19,19 +20,18 @@ export async function sendDueReminders(now = new Date()) {
           { remindedAt: now },
         );
         if (!claimed) return;
-        const [kind, id] = Object.entries({ leads: claimed.leadId, deals: claimed.dealId, customers: claimed.customerId }).find(
-          ([, value]) => value,
-        );
+        const [kind, id] = Object.entries({ leads: claimed.leadId, deals: claimed.dealId, customers: claimed.customerId }).find(([, value]) => value) ?? [];
         await Notification.create([
           {
             userId: claimed.assigneeId,
             type: 'crm.reminder',
             message: `Due now: ${claimed.subject}`,
-            link: `/app/crm/${kind}/${id}`,
+            link: kind ? `/app/crm/${kind}/${id}` : '/app/crm/activities',
           },
         ]);
       }),
-    );
+      // One that cannot be sent must not hold up everybody else's.
+    ).catch((err) => log.error('A reminder failed', { activityId: String(_id), err }));
   }
 }
 
@@ -43,7 +43,7 @@ export function startReminders(intervalMs = 60_000) {
     try {
       await sendDueReminders();
     } catch (err) {
-      console.error('Reminders failed:', err.message);
+      log.error('Reminders failed', { err });
     } finally {
       running = false;
     }
