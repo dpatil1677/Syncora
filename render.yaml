@@ -1,0 +1,36 @@
+# Render Blueprint: one service that runs the API and serves the web app. See DEPLOYMENT.md.
+services:
+  - type: web
+    name: syncora
+    runtime: node
+    # Cannot be changed later. Choose the region closest to your users and your database.
+    region: singapore
+    # No plan is set, so Render uses its smallest paid one. The free plan blocks email and sleeps when idle.
+    # One instance only: rate limits are kept in memory.
+    numInstances: 1
+    buildCommand: npm ci --include=dev && npm run build && npm prune --omit=dev
+    # A release with wrong settings or no database stops here, and the old one keeps running.
+    preDeployCommand: npm run check -w server
+    # Without npm in between, so the shutdown signal reaches the app.
+    startCommand: node server/src/index.js
+    healthCheckPath: /api/health
+    maxShutdownDelaySeconds: 30
+    # Deploy by hand from the dashboard. Change to "commit" to publish every push.
+    autoDeployTrigger: "off"
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: TRUST_PROXY
+        value: "1"
+      # Build only: skips downloading the MongoDB used by the tests.
+      - key: MONGOMS_DISABLE_POSTINSTALL
+        value: "1"
+      # Render asks for these when you create the Blueprint.
+      - key: MONGODB_URI
+        sync: false
+      - key: SMTP_URL
+        sync: false
+      - key: MAIL_FROM
+        sync: false

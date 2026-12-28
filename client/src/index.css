@@ -1,0 +1,281 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/instrument-sans/index.css';
+@import '@fontsource-variable/outfit/index.css';
+
+@theme {
+  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Outfit Variable', 'Instrument Sans Variable', ui-sans-serif, sans-serif;
+  /* Taken from the logo. Every text pair used in the app has a contrast of at least 4.5. */
+  --color-paper: #f2f7f7;
+  --color-line: #d7e3e4;
+  --color-ink: #14262f;
+  --color-muted: #4a5f69;
+  --color-navy: #0e2c39;
+  --color-accent: #0f6e72;
+  --color-accent-dark: #0b5458;
+  --color-accent-soft: #dcf0ef;
+  --color-mint: #8fd8d3;
+  /* Edges of fields and buttons: 3 to 1 against white, so people can see where to click. */
+  --color-control: #7a919a;
+  --color-series: #00887a;
+  --color-series-2: #5b5bd6;
+  --color-series-3: #d9730d;
+  --color-danger: #b3261e;
+  --color-danger-soft: #fcebe9;
+  --color-warn: #7a4a00;
+  --color-warn-soft: #fdf0d5;
+
+  --shadow-card: 0 1px 2px rgb(14 44 57 / 0.05), 0 4px 16px rgb(14 44 57 / 0.05);
+  --shadow-raised: 0 2px 4px rgb(14 44 57 / 0.06), 0 12px 32px rgb(14 44 57 / 0.14);
+
+  --animate-rise: rise 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  --animate-pop: pop 0.2s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-shimmer: shimmer 1.4s linear infinite;
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.97);
+    }
+  }
+  @keyframes float {
+    50% {
+      transform: translateY(-12px);
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+}
+
+@layer base {
+  body {
+    @apply bg-paper text-ink antialiased;
+  }
+  h1,
+  h2 {
+    font-family: var(--font-display);
+  }
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  [type='checkbox']:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  .on-dark :focus-visible {
+    outline-color: var(--color-mint);
+  }
+  dialog::backdrop {
+    background: rgb(14 44 57 / 0.55);
+    backdrop-filter: blur(3px);
+    animation: fade 0.2s ease-out;
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+@layer components {
+  /* Every text field, date and dropdown. */
+  .control {
+    @apply block min-h-11 rounded-xl border border-control bg-white px-3.5 text-sm transition-[border-color,box-shadow] placeholder:text-muted disabled:border-line disabled:bg-paper disabled:text-muted;
+  }
+  .control:hover:not(:disabled) {
+    border-color: var(--color-accent);
+  }
+  .control:focus,
+  .control:focus-visible {
+    border-color: var(--color-accent);
+    outline: 3px solid rgb(15 110 114 / 0.3);
+    outline-offset: 0;
+  }
+  .control[aria-invalid] {
+    border-color: var(--color-danger);
+    background: #fffafa;
+  }
+  .control[aria-invalid]:focus {
+    outline-color: rgb(179 38 30 / 0.28);
+  }
+
+  /* Stays a real select, so the keyboard, screen readers and forms work as usual. */
+  select.control {
+    appearance: none;
+    padding-right: 2.5rem;
+    text-overflow: ellipsis;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f6e72' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.8rem center;
+    background-repeat: no-repeat;
+    background-size: 1.1rem;
+  }
+
+  input[type='checkbox']:not(.sr-only) {
+    display: grid;
+    flex-shrink: 0;
+    place-content: center;
+    width: 1.3rem;
+    height: 1.3rem;
+    appearance: none;
+    border: 1.5px solid var(--color-control);
+    border-radius: 0.4rem;
+    background: white;
+    transition: background-color 0.15s, border-color 0.15s;
+  }
+  input[type='checkbox']:not(.sr-only)::before {
+    width: 0.8rem;
+    height: 0.8rem;
+    content: '';
+    background: white;
+    clip-path: polygon(14% 46%, 4% 58%, 40% 92%, 98% 20%, 86% 8%, 39% 68%);
+    transform: scale(0);
+    transition: transform 0.18s cubic-bezier(0.2, 0.7, 0.2, 1.4);
+  }
+  input[type='checkbox']:not(.sr-only):hover:not(:disabled) {
+    border-color: var(--color-accent);
+  }
+  input[type='checkbox']:not(.sr-only):checked {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+  }
+  input[type='checkbox']:not(.sr-only):checked::before {
+    transform: scale(1);
+  }
+  input[type='checkbox']:not(.sr-only):disabled {
+    opacity: 0.5;
+  }
+
+  .skeleton {
+    @apply animate-shimmer rounded-lg;
+    background: linear-gradient(90deg, #e3eced 25%, #f1f6f6 50%, #e3eced 75%) 0 0 / 200% 100%;
+  }
+}
+
+/* Browsers that can style the open list (Chrome and Edge). Others show their own list. */
+@supports (appearance: base-select) {
+  select.control,
+  select.control::picker(select) {
+    appearance: base-select;
+  }
+  select.control {
+    display: inline-flex;
+    align-items: center;
+    padding-right: 0.9rem;
+    background-image: none;
+  }
+  select.control::picker-icon {
+    width: 1.1rem;
+    height: 1.1rem;
+    content: '';
+    background: var(--color-accent);
+    clip-path: polygon(12% 32%, 22% 22%, 50% 52%, 78% 22%, 88% 32%, 50% 72%);
+    transition: rotate 0.2s;
+  }
+  select.control:open::picker-icon {
+    rotate: 180deg;
+  }
+  select.control::picker(select) {
+    max-height: 19rem;
+    margin-block: 0.4rem;
+    /* Below the field when it fits, not wherever there is most room. */
+    position-try-order: normal;
+    padding: 0.35rem;
+    border: 1px solid var(--color-line);
+    border-radius: 0.9rem;
+    background: white;
+    box-shadow: var(--shadow-raised);
+    opacity: 0;
+    transform: translateY(-6px);
+    transition: opacity 0.16s, transform 0.16s, overlay 0.16s allow-discrete, display 0.16s allow-discrete;
+  }
+  select.control:open::picker(select) {
+    opacity: 1;
+    transform: none;
+  }
+  @starting-style {
+    select.control:open::picker(select) {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+  select.control option {
+    display: flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: 0.4rem 0.7rem;
+    border-radius: 0.6rem;
+    font-size: 0.875rem;
+  }
+  select.control option:hover,
+  select.control option:focus {
+    outline: none;
+    background: var(--color-accent-soft);
+  }
+  select.control option:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--color-accent);
+  }
+  select.control option:checked {
+    color: var(--color-accent-dark);
+    font-weight: 600;
+  }
+  select.control option::checkmark {
+    order: 1;
+    margin-left: auto;
+    color: var(--color-accent);
+  }
+  select.control option:disabled {
+    color: var(--color-muted);
+  }
+}
+
+/* Windows high contrast: let the system draw what the colors above would hide. */
+@media (forced-colors: active) {
+  input[type='checkbox']:not(.sr-only) {
+    appearance: auto;
+  }
+}
+
+/* People who ask their device for less motion get none. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+@supports (appearance: base-select) {
+  @media (prefers-reduced-motion: reduce) {
+    select.control::picker(select) {
+      transition: none;
+    }
+  }
+}
+
+/* Sign-in pages: no colored box behind details filled in by the browser. */
+.glass-page {
+  font-family: var(--font-display);
+  color: #262b2c;
+}
+.line-input:-webkit-autofill {
+  -webkit-text-fill-color: #262b2c;
+  transition: background-color 99999s;
+}

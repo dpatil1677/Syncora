@@ -1,0 +1,79 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import cookieParser from 'cookie-parser';
+import cors from 'cors';
+import express from 'express';
+import helmet from 'helmet';
+import mongoose from 'mongoose';
+import { env, isProduction } from './config/env.js';
+import {
+  authenticate,
+  checkOrigin,
+  createLimiters,
+  errorHandler,
+  notFoundHandler,
+  requireTenant,
+} from './middleware/index.js';
+import auditRoutes from './modules/audit/routes.js';
+import authRoutes from './modules/auth/routes.js';
+import crmRoutes from './modules/crm/index.js';
+import dashboardRoutes from './modules/dashboard/routes.js';
+import departmentRoutes from './modules/departments/routes.js';
+import erpRoutes from './modules/erp/index.js';
+import hrRoutes from './modules/hr/index.js';
+import invitationRoutes from './modules/invitations/routes.js';
+import memberRoutes from './modules/members/routes.js';
+import notificationRoutes from './modules/notifications/routes.js';
+import organizationRoutes from './modules/organizations/routes.js';
+import platformRoutes from './modules/platform/routes.js';
+import roleRoutes from './modules/roles/routes.js';
+
+export function createApp({ rateLimiting = true } = {}) {
+  const app = express();
+  const limiters = createLimiters(rateLimiting);
+
+  app.set('trust proxy', env.TRUST_PROXY);
+  app.use(
+    helmet({ contentSecurityPolicy: { directives: { 'img-src': ["'self'", 'data:', 'https:'] } } }),
+  );
+  app.use(cors({ origin: env.APP_URL, credentials: true }));
+
+  app.get('/api/health', (_req, res) => {
+    const ok = mongoose.connection.readyState === 1;
+    res.status(ok ? 200 : 503).json({ status: ok ? 'ok' : 'unavailable' });
+  });
+
+  app.use('/api', limiters.api, checkOrigin, express.json({ limit: '100kb' }), cookieParser());
+
+  app.use('/api/auth', authRoutes(limiters));
+  app.use('/api/organizations', organizationRoutes);
+  app.use('/api/invitations', invitationRoutes(limiters));
+  app.use('/api/platform', platformRoutes);
+
+  // Tenant modules.
+  const tenant = [authenticate, requireTenant];
+  app.use('/api/dashboard', tenant, dashboardRoutes);
+  app.use('/api/members', tenant, memberRoutes);
+  app.use('/api/roles', tenant, roleRoutes);
+  app.use('/api/departments', tenant, departmentRoutes);
+  app.use('/api/notifications', tenant, notificationRoutes);
+  app.use('/api/audit-logs', tenant, auditRoutes);
+
+  app.use('/api/crm', tenant, crmRoutes(limiters));
+  app.use('/api/erp', tenant, erpRoutes(limiters));
+  app.use('/api/hr', tenant, hrRoutes(limiters));
+
+  app.use('/api', notFoundHandler);
+
+  // In production the API can also serve the built web app, which keeps cookies same-site.
+  const webRoot = fileURLToPath(new URL('../../client/dist', import.meta.url));
+  if (isProduction && existsSync(webRoot)) {
+    // Built files have a hash in their name, so they never change. A missing one belongs to an older release.
+    app.use('/assets', express.static(`${webRoot}/assets`, { immutable: true, maxAge: '1y' }), (_req, res) => res.sendStatus(404));
+    app.use(express.static(webRoot, { index: false }));
+    app.get('/{*path}', (_req, res) => res.set('Cache-Control', 'no-cache').sendFile('index.html', { root: webRoot, cacheControl: false }));
+  }
+
+  app.use(errorHandler);
+  return app;
+}
