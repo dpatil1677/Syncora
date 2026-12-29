@@ -50,7 +50,7 @@ const summary = (payroll, totals) => ({
 });
 
 /** Whether the caller may approve: not what they submitted themselves, unless nobody else could. */
-async function mayApprove(req, payroll) {
+export async function mayApprove(req, payroll) {
   const me = req.auth.user._id;
   if (!approves(req)) return false;
   if (!me.equals(payroll.submittedById?._id ?? payroll.submittedById)) return true;

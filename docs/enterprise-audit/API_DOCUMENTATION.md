@@ -1,6 +1,6 @@
 # API documentation
 
-Generated from the source by `npm run docs:api -w server`. 189 routes. Do not edit by hand.
+Generated from the source by `npm run docs:api -w server`. 190 routes. Do not edit by hand.
 
 ## Conventions
 
@@ -76,6 +76,7 @@ Generated from the source by `npm run docs:api -w server`. 189 routes. Do not ed
 | Method | Path | Who | Permission |
 |---|---|---|---|
 | GET | `/dashboard` | Active member |  |
+| GET | `/dashboard/today` | Active member |  |
 
 ## search
 

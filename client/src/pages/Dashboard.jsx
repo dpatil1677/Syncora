@@ -8,6 +8,7 @@ import { PageHeader, Panel, Resource } from '../components/ui.jsx';
 import { useResource } from '../lib/hooks.js';
 import { formatMoney } from '../lib/money.js';
 import { useCan, useSession } from '../lib/store.js';
+import Today from './Today.jsx';
 
 const labels = {
   activeMembers: 'Active members',
@@ -156,6 +157,7 @@ export default function Dashboard() {
   return (
     <>
       <PageHeader title={`Hello, ${user.name}`} description={`You are working in ${organization.name} as ${role.name}.`} />
+      <Today onChange={dashboard.reload} />
       <Resource of={dashboard}>
         {({ metrics, sales, delivery, billing, costs, people }) => (
           <div className="space-y-8">

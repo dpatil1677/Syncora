@@ -1,6 +1,6 @@
 import { Attendance, AttendanceCorrection, Candidate, Employee, Leave, Payroll } from '../../models/index.js';
 import { ENDED_STAGES } from '../../models/recruitment.js';
-import { managesHr, myEmployee, reviewScope, today } from './access.js';
+import { managesHr, today, toDecideFilter } from './access.js';
 import { workCalendar } from './calendar.js';
 import { overlapping } from './days.js';
 import { countVacancies } from './jobs.js';
@@ -27,10 +27,8 @@ export async function peopleMetrics(req) {
   if (permissions.includes('hr.payroll.approve')) {
     figures.payrollToApprove = await Payroll.countDocuments({ status: 'submitted' });
   }
-  const scope = await reviewScope(req);
-  if (scope) {
-    const me = await myEmployee(req);
-    const waiting = { $and: [scope, { status: 'pending' }, me ? { employeeId: { $ne: me._id } } : {}] };
+  const waiting = await toDecideFilter(req);
+  if (waiting) {
     figures.leaveToDecide = await Leave.countDocuments(waiting);
     figures.correctionsToDecide = await AttendanceCorrection.countDocuments(waiting);
   }

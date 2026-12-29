@@ -1,5 +1,12 @@
 # Changelog
 
+## Today list on the dashboard, December 2026
+
+- The dashboard opens with what is waiting for the signed-in person: their tasks and follow-ups due by today, and requests they can decide (leave, attendance corrections, expenses, payroll)
+- Tasks and follow-ups can be ticked off there, and unticked again until the page is reloaded. Approvals open the page where they are decided
+- `GET /dashboard/today` returns the list, at most 6 of each kind with the full count. A part a role never uses is `null`
+- "Expenses to approve", "Leave to decide" and "Corrections to decide" on the dashboard now count only what the person can decide. Their own requests count only when nobody else can decide them
+
 ## Public website, December 2026
 
 - 29 public pages: home, features, benefits, pricing, business types, guides, questions, about, contact, demo, trial and sitemap. The words are in `client/src/site/content.js`

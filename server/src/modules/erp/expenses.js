@@ -73,6 +73,15 @@ async function expenseFilter(req) {
   return running ? { $or: [own, running] } : own;
 }
 
+/** Whether the caller is the only approver, who then has to decide their own expenses too. */
+const approvesAlone = async (req) => (await membersWith('erp.expenses.approve')).every((m) => m.userId._id.equals(req.auth.user._id));
+
+/** Pending expenses the caller can decide, or null when they decide none. */
+export async function expensesToDecide(req) {
+  if (!approves(req)) return null;
+  return { status: 'pending', ...(!(await approvesAlone(req)) && { submittedById: { $ne: req.auth.user._id } }) };
+}
+
 /** Locks an expense the caller can see, so an edit and a decision cannot overlap. */
 async function lockExpense(req, id) {
   const reachable = await Expense.findOne({ $and: [{ _id: id }, await expenseFilter(req)] });
@@ -185,10 +194,9 @@ router.patch('/:id/decision', can('erp.expenses.approve'), validate({ params: s.
     if (withdrawing ? found.status !== 'approved' : found.status !== 'pending') {
       throw conflict('ALREADY_DECIDED', 'This expense was already decided. Reload the page to see its status.');
     }
-    if (status === 'approved' && isMine(req, found)) {
-      // A company with a single approver would otherwise never get its costs approved.
-      const others = (await membersWith('erp.expenses.approve')).filter((m) => !m.userId._id.equals(req.auth.user._id));
-      if (others.length) throw conflict('OWN_EXPENSE', 'Someone else has to approve your own expense.');
+    // A company with a single approver would otherwise never get its costs approved.
+    if (status === 'approved' && isMine(req, found) && !(await approvesAlone(req))) {
+      throw conflict('OWN_EXPENSE', 'Someone else has to approve your own expense.');
     }
     found.set({ status, note, decidedById: withdrawing ? null : req.auth.user._id });
     await found.save();

@@ -1,3 +1,4 @@
+/* global document, window */
 import { createHmac, randomBytes } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 
@@ -85,6 +86,37 @@ test('a lead becomes a deal, and search finds it with the keyboard', async ({ pa
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Zelda Prospect' })).toBeVisible();
+});
+
+test('the dashboard lists what is due, and ticking it off can be undone @phone', async ({ page }) => {
+  await signUp(page);
+  await expect(page.getByText('No follow-ups due today.')).toBeVisible();
+  await addLead(page, 'Dana Due');
+  await page.getByRole('button', { name: 'Add activity' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Subject').fill('Call Dana back');
+  await dialog.getByLabel('When').fill('2026-01-05T10:00');
+  await dialog.getByRole('button', { name: 'Add activity' }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.goto('/app');
+  const complete = page.getByRole('checkbox', { name: 'Complete Call Dana back' });
+  const reopen = page.getByRole('checkbox', { name: 'Reopen Call Dana back' });
+  await expect(page.getByText(/^Overdue since/)).toBeVisible();
+  // The figures below follow along.
+  const due = page.getByRole('definition').nth(5);
+  await expect(due).toHaveText('1');
+  await complete.click();
+  await expect(reopen).toBeChecked();
+  await expect(due).toHaveText('0');
+  await reopen.click();
+  await expect(complete).not.toBeChecked();
+  await complete.click();
+  await expect(reopen).toBeChecked();
+  await page.reload();
+  await expect(page.getByText('No follow-ups due today.')).toBeVisible();
+  // Nothing sticks out sideways.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
 test('leads import from a file and export again', async ({ page }) => {

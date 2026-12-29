@@ -59,6 +59,16 @@ export async function mayDecide(req, employee) {
   return others.length === 0;
 }
 
+/** Pending requests the caller can decide, or null when they decide none. */
+export async function toDecideFilter(req) {
+  const { permissions } = req.auth;
+  const scope = (permissions.includes('hr.self') || managesHr(req)) && (await reviewScope(req));
+  if (!scope) return null;
+  const me = await myEmployee(req);
+  const others = me && !(await mayDecide(req, me)) ? { employeeId: { $ne: me._id } } : {};
+  return { $and: [scope, others, { status: 'pending' }] };
+}
+
 export const employeeRef = { path: 'employeeId', select: 'name code userId managerId' };
 export const requestRefs = [employeeRef, { path: 'decidedById', select: 'name' }];
 

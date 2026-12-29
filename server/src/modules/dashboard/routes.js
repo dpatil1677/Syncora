@@ -6,7 +6,9 @@ import { OPEN_STAGES } from '../../models/crm.js';
 import { CLOSED_PROJECT } from '../../models/erp.js';
 import { ownFilter } from '../crm/access.js';
 import { projectFilter, viaProjects } from '../erp/access.js';
+import { expensesToDecide } from '../erp/expenses.js';
 import { stateFilter, today } from '../erp/invoice-view.js';
+import { todayList } from './today.js';
 
 const router = Router();
 
@@ -76,8 +78,9 @@ async function costMetrics(req) {
   const { permissions } = req.auth;
   const now = today(req);
   const figures = {};
-  if (permissions.includes('erp.expenses.approve')) {
-    figures.expensesToApprove = await Expense.countDocuments({ status: 'pending' });
+  const waiting = await expensesToDecide(req);
+  if (waiting) {
+    figures.expensesToApprove = await Expense.countDocuments(waiting);
   }
   if (permissions.includes('erp.reports')) {
     const [invoiced, costs] = await Promise.all([
@@ -108,6 +111,11 @@ router.get('/', async (req, res) => {
     permissions.includes('erp.projects') || permissions.includes('erp.tasks') ? await deliveryMetrics(req) : undefined;
   const billing = permissions.includes('erp.billing') ? await billingMetrics(req) : undefined;
   res.json({ metrics, sales, delivery, billing, costs: await costMetrics(req), people: await peopleMetrics(req) });
+});
+
+/** What is waiting for the caller personally. Loaded apart from the figures, so neither holds up the other. */
+router.get('/today', async (req, res) => {
+  res.json(await todayList(req));
 });
 
 export default router;
