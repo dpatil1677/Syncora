@@ -27,6 +27,7 @@ The seed command prints the demo accounts and their password. Without `SMTP_URL`
 | Command | Purpose |
 |---|---|
 | `npm test` | API tests against a temporary MongoDB |
+| `npm run site:pictures` | Retakes the pictures of the app on the public site, using a temporary database |
 | `npm run test:e2e` | Browser tests against a temporary database. Set `BROWSER_CHANNEL=chrome` to use installed Chrome, or run `npx playwright install chromium` once |
 | `npm run lint` | Code checks |
 | `npm run build` | Production build of the web app |

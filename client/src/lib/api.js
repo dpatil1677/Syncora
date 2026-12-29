@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { sessionEnded, sessionStarted, sessionUnavailable, store } from './store.js';
+import { brand } from '../brand.js';
 
 // Kept in memory only. After a reload, the httpOnly refresh cookie restores the session.
 let accessToken = null;
@@ -70,7 +71,7 @@ export const editing = (record) => ({ headers: { 'If-Match': String(record.versi
 /** Turns any request failure into { message, code, fields } for display. */
 export function describeError(error) {
   const body = error.response?.data?.error;
-  if (!body) return { message: 'Could not reach Syncora. Check your connection and try again.', fields: {} };
+  if (!body) return { message: `Could not reach ${brand.name}. Check your connection and try again.`, fields: {} };
   const fields = Array.isArray(body.details)
     ? Object.fromEntries(body.details.map((d) => [d.field, d.message]))
     : {};

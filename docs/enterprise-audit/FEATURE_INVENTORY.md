@@ -1,6 +1,6 @@
 # Feature inventory
 
-185 API routes ([list](API_DOCUMENTATION.md)), 25 permissions and 7 built-in roles ([matrix](ROLE_PERMISSION_MATRIX.md)). "New" marks what this audit added.
+189 API routes ([list](API_DOCUMENTATION.md)), 25 permissions and 7 built-in roles ([matrix](ROLE_PERMISSION_MATRIX.md)). "New" marks what this audit added.
 
 | Module | Features | Tests |
 |---|---|---|
@@ -12,7 +12,8 @@
 | HR | Employees and onboarding, attendance and corrections, leave with allowances and holidays, availability calendar, own profile | `hr`, `leave-limits` |
 | Recruitment | Jobs, candidates, interviews, PDF offers, hiring | `recruitment` |
 | Payroll | Salaries, monthly payroll with approval, PDF slips | `payroll` |
-| Platform | List, suspend and reactivate organizations | `access` |
+| Platform | List, suspend and reactivate organizations, requests from the public site | `access`, `enquiries` |
+| Public site | 29 pages, demo requests, contact messages, trial sign-up | `enquiries`, `site.spec` |
 | Operations | Health check, settings check, clean shutdown, **new:** JSON logs with request IDs, backup and restore, load check | `config`, `backup` |
 
 Partly built or missing features are in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).

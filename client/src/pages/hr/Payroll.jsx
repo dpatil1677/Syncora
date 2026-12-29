@@ -9,6 +9,7 @@ import { formatMoney } from '../../lib/money.js';
 import { useCan } from '../../lib/store.js';
 import { PayrollBadge } from './pay.jsx';
 import { monthLabel, useClock } from './shared.jsx';
+import { brand } from '../../brand.js';
 
 export default function Payroll() {
   const can = useCan();
@@ -20,7 +21,7 @@ export default function Payroll() {
   const thisMonth = today.slice(0, 7);
   return (
     <>
-      <PageHeader title="Payroll" description="One payroll per month. HR prepares it and finance approves it. Syncora does not move money.">
+      <PageHeader title="Payroll" description={`One payroll per month. HR prepares it and finance approves it. ${brand.name} does not move money.`}>
         {can('hr.salary') && (
           <Button onClick={() => setStarting(true)}>
             <Plus aria-hidden className="size-4" />

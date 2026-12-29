@@ -1,4 +1,5 @@
 import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes, randomInt } from 'node:crypto';
+import { APP_NAME } from '../config/brand.js';
 import { env } from '../config/env.js';
 
 /* Time-based one-time codes (RFC 6238): six digits, 30 seconds, SHA-1, which every authenticator app supports. */
@@ -29,7 +30,7 @@ export function matchingStep(secret, code, now = Date.now()) {
 
 /** What the authenticator app reads from the QR code. */
 export const enrolmentUri = (secret, email) =>
-  `otpauth://totp/${encodeURIComponent(`Syncora:${email}`)}?${new URLSearchParams({ secret: toBase32(secret), issuer: 'Syncora' })}`;
+  `otpauth://totp/${encodeURIComponent(`${APP_NAME}:${email}`)}?${new URLSearchParams({ secret: toBase32(secret), issuer: APP_NAME })}`;
 
 const LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789'; // none that look alike
 export const newRecoveryCode = () => {

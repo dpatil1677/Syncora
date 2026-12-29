@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import mongoose from 'mongoose';
+import { APP_NAME } from '../config/brand.js';
 import { env, isProduction } from '../config/env.js';
 import { enterContext, runInTenant } from '../core/context.js';
 import { isDuplicateKey } from '../core/db.js';
@@ -38,7 +39,7 @@ export function trackRequest(req, res, next) {
   });
 }
 
-const unavailable = () => new HttpError(503, 'UNAVAILABLE', 'Syncora is not available for a moment. Nothing was saved. Try again shortly.');
+const unavailable = () => new HttpError(503, 'UNAVAILABLE', `${APP_NAME} is not available for a moment. Nothing was saved. Try again shortly.`);
 
 /** Answers at once while the database is away, instead of leaving people waiting for a timeout. */
 export function requireDatabase(_req, res, next) {
@@ -84,7 +85,7 @@ export async function requireTenant(req, _res, next) {
   if (!organizationId) throw forbidden('NO_ORGANIZATION', 'Choose or create a workspace first.');
   const organization = await Organization.findById(organizationId);
   if (organization?.status === 'suspended') {
-    throw forbidden('ORGANIZATION_SUSPENDED', 'This workspace is suspended. Contact Syncora support.');
+    throw forbidden('ORGANIZATION_SUSPENDED', `This workspace is suspended. Contact ${APP_NAME} support.`);
   }
   const membership = await runInTenant(organizationId, () =>
     Membership.findOne({ userId: user._id, status: 'active' }).populate('roleId'),
@@ -144,6 +145,7 @@ export function createLimiters(enabled) {
     signIn: make({ limit: 50, skipSuccessfulRequests: true }),
     google: make({ limit: 300 }),
     email: make({ limit: 30, keyGenerator: personOrAddress }),
+    enquiry: make({ windowMs: 60 * 60_000, limit: 10 }),
     login: make({
       limit: 10,
       skipSuccessfulRequests: true,

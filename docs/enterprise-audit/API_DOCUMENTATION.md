@@ -1,6 +1,6 @@
 # API documentation
 
-Generated from the source by `npm run docs:api -w server`. 185 routes. Do not edit by hand.
+Generated from the source by `npm run docs:api -w server`. 189 routes. Do not edit by hand.
 
 ## Conventions
 
@@ -47,6 +47,12 @@ Generated from the source by `npm run docs:api -w server`. 185 routes. Do not ed
 | POST | `/invitations/:id/resend` | Active member | `members.invite` |
 | DELETE | `/invitations/:id` | Active member | `members.invite` |
 
+## enquiries
+
+| Method | Path | Who | Permission |
+|---|---|---|---|
+| POST | `/enquiries` | Anyone |  |
+
 ## organizations
 
 | Method | Path | Who | Permission |
@@ -61,6 +67,9 @@ Generated from the source by `npm run docs:api -w server`. 185 routes. Do not ed
 |---|---|---|---|
 | GET | `/platform/organizations` | Platform super admin |  |
 | PATCH | `/platform/organizations/:id/status` | Platform super admin |  |
+| GET | `/platform/enquiries` | Platform super admin |  |
+| PATCH | `/platform/enquiries/:id` | Platform super admin |  |
+| DELETE | `/platform/enquiries/:id` | Platform super admin |  |
 
 ## dashboard
 

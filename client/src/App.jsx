@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { Link, Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router';
+import { Navigate, Outlet, Route, Routes, useLocation, useParams } from 'react-router';
+import { brand } from './brand.js';
 import AppShell from './components/AppShell.jsx';
-import { Button, buttonClass, Empty, Loading, PageHeader } from './components/ui.jsx';
+import { Button, Empty, Loading } from './components/ui.jsx';
 import { restoreSession } from './lib/api.js';
 import { useCan, useSession } from './lib/store.js';
 import Account from './pages/Account.jsx';
@@ -10,7 +11,6 @@ import { AcceptInvite, ForgotPassword, Register, ResetPassword, VerifyEmail } fr
 import { Login } from './pages/Login.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Departments from './pages/Departments.jsx';
-import Landing from './pages/Landing.jsx';
 import Members from './pages/Members.jsx';
 import Platform from './pages/Platform.jsx';
 import Roles from './pages/Roles.jsx';
@@ -18,6 +18,7 @@ import Settings from './pages/Settings.jsx';
 import Workspaces from './pages/Workspaces.jsx';
 
 // Loaded when first opened, so signing in does not download every module.
+const Site = lazy(() => import('./site/Site.jsx'));
 const Reports = lazy(() => import('./pages/crm/Reports.jsx'));
 const Activities = lazy(() => import('./pages/crm/Activities.jsx'));
 const CustomerDetail = lazy(() => import('./pages/crm/CustomerDetail.jsx'));
@@ -78,18 +79,6 @@ function Allowed({ permission, children }) {
   return [permission].flat().some(can) ? children : <Empty title="You do not have access to this page">Ask an administrator if you need it.</Empty>;
 }
 
-/** For mistyped addresses and old links. */
-const NotFound = () => (
-  <main className="grid min-h-screen place-items-center">
-    <div className="text-center">
-      <PageHeader title="Page not found" />
-      <Link to="/app" className={buttonClass()}>
-        Go to your dashboard
-      </Link>
-    </div>
-  </main>
-);
-
 /** Starts a detail page afresh for each record. */
 const byId = (Page) =>
   function ById() {
@@ -139,18 +128,23 @@ const guarded = [
   ['settings', 'organization.update', Settings],
 ];
 
+// Every other address belongs to the public site, which opens without waiting for the session.
+const APP_PAGES = /^\/(app|login|register|forgot-password|reset-password|verify-email|accept-invite|workspaces|account|platform)(\/|$)/;
+
 export default function App() {
   const { status, user } = useSession();
+  const { pathname } = useLocation();
+  const inApp = APP_PAGES.test(pathname);
   useEffect(() => {
     restoreSession();
   }, []);
 
-  if (status === 'loading') return <Loading label="Opening Syncora" />;
-  if (status === 'unavailable') {
+  if (inApp && status === 'loading') return <Loading label={`Opening ${brand.name}`} />;
+  if (inApp && status === 'unavailable') {
     return (
       <div className="grid min-h-screen place-items-center">
         <div className="text-center">
-          <Empty title="Syncora is not reachable">Check your connection, then try again.</Empty>
+          <Empty title={`${brand.name} is not reachable`}>Check your connection, then try again.</Empty>
           <Button onClick={() => window.location.reload()}>Try again</Button>
         </div>
       </div>
@@ -158,7 +152,6 @@ export default function App() {
   }
   return (
     <Routes>
-      <Route path="/" element={<Landing />} />
       <Route path="/verify-email" element={<VerifyEmail />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/accept-invite" element={<AcceptInvite />} />
@@ -189,7 +182,14 @@ export default function App() {
           <Route path="*" element={<Empty title="Page not found">Check the address, or choose a page from the menu.</Empty>} />
         </Route>
       </Route>
-      <Route path="*" element={<NotFound />} />
+      <Route
+        path="*"
+        element={
+          <Suspense fallback={<Loading />}>
+            <Site />
+          </Suspense>
+        }
+      />
     </Routes>
   );
 }

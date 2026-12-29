@@ -6,9 +6,9 @@ import { inTransaction } from '../../core/db.js';
 import { notFound } from '../../core/errors.js';
 import { idParams, pageQuery } from '../../core/schemas.js';
 import { authenticate, requireSuperAdmin, validate } from '../../middleware/index.js';
-import { Membership, Organization } from '../../models/index.js';
+import { Enquiry, Membership, Organization } from '../../models/index.js';
 
-/** Platform administration: organization status only, never the tenant's own records. */
+/** Platform administration: organization status and requests from the public site, never a tenant's own records. */
 const router = Router();
 router.use(authenticate, requireSuperAdmin);
 
@@ -64,5 +64,32 @@ router.patch(
     res.json({ id: organization.id, status: organization.status });
   },
 );
+
+/* ---------- Demo requests and messages from the public site ---------- */
+
+const enquiryStatus = z.enum(['new', 'contacted', 'closed']);
+const presentEnquiry = ({ _id, __v, ...e }) => ({ id: String(_id), ...e });
+
+router.get('/enquiries', validate({ query: pageQuery.extend({ status: enquiryStatus.optional() }) }), async (req, res) => {
+  const { page, limit, status } = req.valid.query;
+  const filter = status ? { status } : {};
+  const [items, total] = await Promise.all([
+    Enquiry.find(filter).sort('-createdAt -_id').skip((page - 1) * limit).limit(limit).lean(),
+    Enquiry.countDocuments(filter),
+  ]);
+  res.json({ page, limit, total, items: items.map(presentEnquiry) });
+});
+
+router.patch('/enquiries/:id', validate({ params: idParams, body: z.object({ status: enquiryStatus }) }), async (req, res) => {
+  const enquiry = await Enquiry.findByIdAndUpdate(req.valid.params.id, { status: req.valid.body.status }, { returnDocument: 'after' }).lean();
+  if (!enquiry) throw notFound('Request');
+  res.json(presentEnquiry(enquiry));
+});
+
+/** For spam, and for people who ask to have their details removed. */
+router.delete('/enquiries/:id', validate({ params: idParams }), async (req, res) => {
+  if (!(await Enquiry.findByIdAndDelete(req.valid.params.id))) throw notFound('Request');
+  res.status(204).end();
+});
 
 export default router;

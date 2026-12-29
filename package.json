@@ -17,6 +17,7 @@
     "build": "npm run build -w client",
     "start": "npm start -w server",
     "lint": "eslint .",
+    "site:pictures": "npm run build && node e2e/site-pictures.js",
     "test:e2e": "npm run build && playwright test"
   },
   "devDependencies": {

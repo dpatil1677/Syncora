@@ -3,6 +3,7 @@ import { Badge, Button, Empty, Field, FormError, PageHeader, Panel } from '../co
 import { api, startSession } from '../lib/api.js';
 import { formValues, useAction } from '../lib/hooks.js';
 import { useSession } from '../lib/store.js';
+import { brand } from '../brand.js';
 
 export default function Workspaces() {
   const { workspaces, organization } = useSession();
@@ -36,7 +37,7 @@ export default function Workspaces() {
               <p className="text-sm text-muted">{w.role}</p>
             </div>
             {w.status === 'suspended' ? (
-              <Badge tone="bad">Suspended, contact Syncora support</Badge>
+              <Badge tone="bad">Suspended, contact {brand.name} support</Badge>
             ) : (
               <Button variant="secondary" disabled={opening.busy} aria-label={`Open ${w.name}`} onClick={() => (w.id === organization?.id ? navigate('/app') : open(w.id))}>
                 Open

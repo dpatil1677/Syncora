@@ -87,6 +87,28 @@ const sessionSchema = new Schema(
 );
 export const Session = mongoose.model('Session', sessionSchema);
 
+/** A demo request or message from the public site. */
+const enquirySchema = new Schema(
+  {
+    kind: { type: String, enum: ['demo', 'contact'], required: true },
+    status: { type: String, enum: ['new', 'contacted', 'closed'], default: 'new' },
+    name: { type: String, required: true, trim: true },
+    email: { type: String, required: true, lowercase: true, trim: true },
+    company: { type: String, required: true, trim: true },
+    phone: String,
+    teamSize: String,
+    interests: { type: [String], default: undefined },
+    message: String,
+    // The time asked for, in the visitor's own time zone. Nothing is booked until someone confirms it.
+    preferredDate: String,
+    preferredTime: String,
+    timezone: String,
+  },
+  timestamps,
+);
+enquirySchema.index({ status: 1, createdAt: -1 });
+export const Enquiry = mongoose.model('Enquiry', enquirySchema);
+
 const authTokenSchema = new Schema({
   userId: { type: ObjectId, ref: 'User', required: true, index: true },
   type: { type: String, enum: ['verify_email', 'reset_password'], required: true },

@@ -29,12 +29,12 @@ test('the list covers every file that defines routes', () => {
   expect(routes).toHaveLength(defined + shared);
 });
 
-test('only the sign-in and invitation pages work signed out', async () => {
+test('only the sign-in, invitation and public request pages work signed out', async () => {
   const open = [];
   for (const route of routes) if ((await call(route)).status !== 401) open.push(nameOf(route));
   expect(open.sort()).toEqual([
     'GET /auth/google', 'GET /auth/google/callback', 'POST /auth/forgot-password', 'POST /auth/login', 'POST /auth/register',
-    'POST /auth/resend-verification', 'POST /auth/reset-password', 'POST /auth/verify-email', 'POST /invitations/accept', 'POST /invitations/lookup',
+    'POST /auth/resend-verification', 'POST /auth/reset-password', 'POST /auth/verify-email', 'POST /enquiries', 'POST /invitations/accept', 'POST /invitations/lookup',
   ]);
 });
 

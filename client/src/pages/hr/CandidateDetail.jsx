@@ -11,6 +11,7 @@ import { OfferModal, OfferPanel } from './Offers.jsx';
 import { STAGES, StateBadge, WebLink } from './recruiting.jsx';
 import { CandidateModal } from './Recruitment.jsx';
 import { useClock } from './shared.jsx';
+import { brand } from '../../brand.js';
 
 // Hiring sets its own stage.
 const { hired: _hired, ...MOVABLE } = STAGES;
@@ -36,7 +37,7 @@ function InterviewModal({ candidate, onClose, onDone }) {
             ))}
           </Field>
           <Field label="Room or video link" name="place" error={errors.place} />
-          <p className="text-sm text-muted">Syncora does not contact the candidate. Agree the time with them yourself.</p>
+          <p className="text-sm text-muted">{brand.name} does not contact the candidate. Agree the time with them yourself.</p>
         </>
       )}
     </FormModal>

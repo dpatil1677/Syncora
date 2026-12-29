@@ -10,6 +10,7 @@ const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 const MOUNTS = [
   ['auth/routes.js', 'router', '/auth', 'public'],
   ['invitations/routes.js', 'router', '/invitations', 'public'],
+  ['enquiries/routes.js', 'router', '/enquiries', 'public'],
   ['organizations/routes.js', 'router', '/organizations', 'signed-in'],
   ['platform/routes.js', 'router', '/platform', 'super-admin'],
   ['dashboard/routes.js', 'router', '/dashboard', 'member'],

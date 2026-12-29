@@ -203,3 +203,19 @@ test('losing the connection shows a message, and trying again works', async ({ p
   await page.getByRole('dialog').getByRole('button', { name: 'Add lead' }).click();
   await expect(page.getByRole('heading', { name: 'Offline Lead' })).toBeVisible();
 });
+
+test('a platform administrator reads, updates and deletes requests from the site', async ({ page }) => {
+  const visitor = unique('visitor');
+  await page.request.post('/api/enquiries', { data: { kind: 'contact', name: 'Vera Inbox', email: visitor, company: 'Visitor Ltd', message: 'Do you import spreadsheets?' } });
+  const { email } = await signUp(page);
+  await page.request.post(`/test-super-admin?email=${encodeURIComponent(email)}`);
+  await page.goto('/platform');
+  await page.getByRole('button', { name: 'Requests from the site' }).click();
+  const request = page.getByRole('listitem').filter({ hasText: visitor });
+  await expect(request).toContainText('Do you import spreadsheets?');
+  await request.getByRole('button', { name: 'Mark contacted' }).click();
+  await expect(request.getByText('Contacted', { exact: true })).toBeVisible();
+  await request.getByRole('button', { name: /Delete/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+  await expect(request).toHaveCount(0);
+});

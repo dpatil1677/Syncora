@@ -21,6 +21,7 @@ import authRoutes from './modules/auth/routes.js';
 import crmRoutes from './modules/crm/index.js';
 import dashboardRoutes from './modules/dashboard/routes.js';
 import departmentRoutes from './modules/departments/routes.js';
+import enquiryRoutes from './modules/enquiries/routes.js';
 import erpRoutes from './modules/erp/index.js';
 import hrRoutes from './modules/hr/index.js';
 import invitationRoutes from './modules/invitations/routes.js';
@@ -61,6 +62,7 @@ export function createApp({ rateLimiting = true } = {}) {
   app.use('/api/auth', authRoutes(limiters));
   app.use('/api/organizations', organizationRoutes);
   app.use('/api/invitations', invitationRoutes(limiters));
+  app.use('/api/enquiries', enquiryRoutes(limiters));
   app.use('/api/platform', platformRoutes);
 
   // Tenant modules.

@@ -20,6 +20,7 @@
 | Exports | CSV and PDF. No Excel files, though Excel opens the CSV |
 | Accounts | No change of email address, account deletion or organization deletion |
 | Platform admin | Lists, suspends and reactivates organizations. No billing, usage limits or support impersonation |
+| Public site | No privacy policy or terms pages yet: these need your company's details and legal advice. Demo requests are confirmed by hand, not booked in a calendar. Requests stay until someone deletes them |
 | AI | None. No use was found that justified the cost and privacy risk yet |
 
 ## Behaviour to know about

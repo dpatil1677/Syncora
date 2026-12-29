@@ -1,5 +1,15 @@
 # Changelog
 
+## Public website, December 2026
+
+- 29 public pages: home, features, benefits, pricing, business types, guides, questions, about, contact, demo, trial and sitemap. The words are in `client/src/site/content.js`
+- `POST /enquiries` for demo requests and messages, limited to 10 an hour per address. Platform administrators read, update and delete them under **Platform > Requests from the site**
+- `SALES_EMAIL` (optional) also emails each request
+- Plans show "Ask for a price" until `price` is set in `content.js`. There is no billing, and plans do not limit anything
+- The product name is in `client/src/brand.js` and `server/src/config/brand.js`
+- `npm run site:pictures` retakes the pictures of the app with sample data
+- The public site opens even when the API cannot be reached
+
 ## Staging setup, December 2026
 
 - `render.staging.yaml` and `STAGING.md` for a separate rehearsal copy

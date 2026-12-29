@@ -6,6 +6,7 @@ import { Alert, FormError } from '../components/ui.jsx';
 import { api, startSession } from '../lib/api.js';
 import { formValues, useAction } from '../lib/hooks.js';
 import { ResendVerification } from './auth.jsx';
+import { brand } from '../brand.js';
 
 const GoogleMark = () => (
   <svg aria-hidden viewBox="0 0 48 48" className="size-6">
@@ -27,7 +28,7 @@ const NOT_READY = ' sign-in is not available yet. Use your email and password.';
 const GOOGLE_PROBLEMS = {
   unavailable: `Google${NOT_READY}`,
   cancelled: 'Google sign-in was cancelled.',
-  no_account: 'No verified Syncora account uses that Google address. Sign up first, or accept your invitation.',
+  no_account: `No verified ${brand.name} account uses that Google address. Sign up first, or accept your invitation.`,
   use_password: 'That Google account cannot be used for this address. Sign in with your password.',
   two_step: 'This account uses two-step verification. Sign in with your password and code.',
   failed: 'Google sign-in did not work. Please try again.',

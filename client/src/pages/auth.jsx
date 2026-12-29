@@ -4,6 +4,7 @@ import { GlassLink, GlassPage, LineField, PillButton, pillClass } from '../compo
 import { Alert, Button, FormError, Loading } from '../components/ui.jsx';
 import { api, describeError, endSession, startSession } from '../lib/api.js';
 import { formValues, useAction, useLinkToken } from '../lib/hooks.js';
+import { brand } from '../brand.js';
 
 const PASSWORD_HINT = 'At least 10 characters.';
 
@@ -176,7 +177,7 @@ export function AcceptInvite() {
     );
   }
   return (
-    <GlassPage title={`Join ${invite.organizationName}`} intro={invite.hasAccount ? `Enter your Syncora password for ${invite.email}.` : `Set up your account for ${invite.email}.`}>
+    <GlassPage title={`Join ${invite.organizationName}`} intro={invite.hasAccount ? `Enter your ${brand.name} password for ${invite.email}.` : `Set up your account for ${invite.email}.`}>
       <form onSubmit={submit} noValidate className="space-y-5">
         <FormError error={action.error} />
         <input type="hidden" autoComplete="username" value={invite.email} readOnly />

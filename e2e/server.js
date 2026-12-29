@@ -21,6 +21,11 @@ const { connectDatabase } = await import('../server/src/core/db.js');
 const { outbox } = await import('../server/src/core/mailer.js');
 const { createApp } = await import('../server/src/app.js');
 await connectDatabase();
+// The pictures on the public site show the sample companies.
+if (process.env.E2E_SAMPLE_DATA) {
+  await import('../server/scripts/seed.js'); // disconnects when it is done
+  await connectDatabase();
+}
 
 const web = fileURLToPath(new URL('../client/dist', import.meta.url));
 const app = express();
@@ -29,6 +34,11 @@ app.use(helmet({ contentSecurityPolicy: { directives: { 'img-src': ["'self'", 'd
 app.get('/test-mail', (req, res) => {
   const mail = outbox.findLast((m) => m.to === req.query.to);
   res.status(mail ? 200 : 404).json(mail ? { subject: mail.subject, token: mail.token } : {});
+});
+app.post('/test-super-admin', async (req, res) => {
+  const { User } = await import('../server/src/models/index.js');
+  await User.updateOne({ email: req.query.email }, { isSuperAdmin: true });
+  res.sendStatus(204);
 });
 const api = createApp({ rateLimiting: false });
 app.use((req, res, next) => (req.path.startsWith('/api') ? api(req, res, next) : next()));

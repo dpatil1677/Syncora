@@ -5,6 +5,7 @@ import { toast } from '../lib/toast.js';
 import logo from '../assets/logo.svg';
 import logoLight from '../assets/logo-light.svg';
 import { formValues, useAction } from '../lib/hooks.js';
+import { brand } from '../brand.js';
 
 const variants = {
   primary: 'bg-accent text-white shadow-sm hover:bg-accent-dark hover:shadow-md',
@@ -17,9 +18,9 @@ const variants = {
 /** Names the browser tab, which screen readers announce after a page change. */
 export const useTitle = (title) =>
   useEffect(() => {
-    document.title = typeof title === 'string' ? `${title} · Syncora` : 'Syncora';
+    document.title = typeof title === 'string' ? `${title} · ${brand.name}` : brand.name;
     return () => {
-      document.title = 'Syncora';
+      document.title = brand.name;
     };
   }, [title]);
 
@@ -294,7 +295,7 @@ export function ConfirmModal({ title, children, confirmLabel, action, onConfirm,
 
 /** `light` is for dark backgrounds, where the navy letters would disappear. */
 export const Logo = ({ light = false }) => (
-  <img src={light ? logoLight : logo} alt="Syncora" width="888" height="236" className="h-10 w-auto" />
+  <img src={light ? logoLight : logo} alt={brand.name} width="888" height="236" className="h-10 w-auto" />
 );
 
 /** Label and value pairs. Empty values are left out. */

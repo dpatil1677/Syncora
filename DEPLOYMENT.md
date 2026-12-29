@@ -35,6 +35,7 @@ In Render choose **New > Blueprint** and pick the repository. It asks for:
 | `MONGODB_URI` | the connection string from step 2 |
 | `SMTP_URL` | the address from step 3 |
 | `MAIL_FROM` | `Syncora <no-reply@your-domain>`, on the domain you verified |
+| `SALES_EMAIL` | Optional. The inbox for demo requests and messages from the public site. Add it under **Environment** |
 
 `JWT_SECRET` is generated for you. The first deploy is expected to stop at the database check until step 5 is done.
 

@@ -6,6 +6,7 @@ import { formatDate, formValues, useAction, useResource } from '../../lib/hooks.
 import { useCan } from '../../lib/store.js';
 import { BackLink, FilterSelect, Options, RecordLink, StatusBadge, TICKET_STATUSES } from './shared.jsx';
 import { PriorityBadge, TicketModal } from './Tickets.jsx';
+import { brand } from '../../brand.js';
 
 const KINDS = { to_customer: 'Reply to customer', from_customer: 'Customer said', internal: 'Internal note' };
 
@@ -25,7 +26,7 @@ function ReplyForm({ ticketId, onDone }) {
       <Field as="select" label="Type" name="kind" className="max-w-60">
         <Options of={KINDS} />
       </Field>
-      <Field as="textarea" rows={4} label="Message" name="body" error={action.fields.body} hint="Saved to this ticket only. Syncora does not email it to the customer." />
+      <Field as="textarea" rows={4} label="Message" name="body" error={action.fields.body} hint={`Saved to this ticket only. ${brand.name} does not email it to the customer.`} />
       <Button type="submit" busy={action.busy}>
         Add to ticket
       </Button>

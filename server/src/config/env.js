@@ -15,6 +15,8 @@ const schema = z
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
     SMTP_URL: z.union([z.literal(''), z.url({ protocol: /^smtps?$/, error: 'must look like smtps://user:password@host:465' })]).default(''),
     MAIL_FROM: z.string().default('Syncora <no-reply@example.com>'),
+    // Optional: receives demo requests and messages from the public site. They are always listed under Platform.
+    SALES_EMAIL: z.union([z.literal(''), z.email()]).default(''),
     // Optional: turns on "Sign in with Google".
     GOOGLE_CLIENT_ID: z.string().trim().default(''),
     GOOGLE_CLIENT_SECRET: z.string().trim().default(''),

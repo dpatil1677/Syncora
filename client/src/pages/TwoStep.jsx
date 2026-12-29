@@ -5,6 +5,7 @@ import { Alert, Badge, Button, Field, FormError, FormModal, Modal, Panel } from 
 import { api } from '../lib/api.js';
 import { formValues, useAction } from '../lib/hooks.js';
 import { profileChanged, useSession } from '../lib/store.js';
+import { brand } from '../brand.js';
 
 function QrCode({ text }) {
   const { data, size } = encode(text, { border: 2 });
@@ -18,7 +19,7 @@ function QrCode({ text }) {
 
 function RecoveryCodes({ codes, onClose }) {
   const [saved, setSaved] = useState(false);
-  const file = `Syncora recovery codes\r\nEach works once, in place of a code from your app.\r\n\r\n${codes.join('\r\n')}\r\n`;
+  const file = `${brand.name} recovery codes\r\nEach works once, in place of a code from your app.\r\n\r\n${codes.join('\r\n')}\r\n`;
   return (
     <Modal title="Save your recovery codes" onClose={() => saved && onClose()}>
       <div className="space-y-4 text-sm">

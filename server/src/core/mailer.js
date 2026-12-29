@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { APP_NAME } from '../config/brand.js';
 import { env, isProduction } from '../config/env.js';
 import { log } from './logger.js';
 
@@ -41,7 +42,7 @@ async function send({ to, subject, text, action, replyTo, attachments }) {
     attachments,
     subject: (env.APP_STAGE === 'staging' ? `[Staging] ${subject}` : subject).replace(/[\r\n]+/g, ' '),
     text: url ? `${text}\n\n${action.label}: ${url}\n` : text,
-    html: `<p>${escapeHtml(text)}</p>${url ? `<p><a href="${url}">${escapeHtml(action.label)}</a></p>` : ''}`,
+    html: `<p>${escapeHtml(text).replaceAll('\n', '<br>')}</p>${url ? `<p><a href="${url}">${escapeHtml(action.label)}</a></p>` : ''}`,
   };
   if (env.NODE_ENV === 'test') {
     outbox.push({ ...message, token: action?.token });
@@ -64,7 +65,7 @@ async function send({ to, subject, text, action, replyTo, attachments }) {
 export const sendVerification = (user, token) =>
   send({
     to: user.email,
-    subject: 'Verify your email for Syncora',
+    subject: `Verify your email for ${APP_NAME}`,
     text: `Hi ${user.name}, confirm this address to activate your workspace. The link expires in 24 hours.`,
     action: { label: 'Verify email', path: '/verify-email', token },
   });
@@ -72,7 +73,7 @@ export const sendVerification = (user, token) =>
 export const sendAccountExists = (user) =>
   send({
     to: user.email,
-    subject: 'You already have a Syncora account',
+    subject: `You already have a ${APP_NAME} account`,
     text: `Hi ${user.name}, someone tried to register with this address. You already have an account. Sign in to create another workspace. If this was not you, ignore this email.`,
     action: { label: 'Sign in', path: '/login' },
   });
@@ -80,7 +81,7 @@ export const sendAccountExists = (user) =>
 export const sendPasswordReset = (user, token) =>
   send({
     to: user.email,
-    subject: 'Reset your Syncora password',
+    subject: `Reset your ${APP_NAME} password`,
     text: `Hi ${user.name}, use this link to choose a new password. It works once and expires in 1 hour. If you did not ask for it, ignore this email.`,
     action: { label: 'Reset password', path: '/reset-password', token },
   });
@@ -90,17 +91,27 @@ export const sendTwoStepChanged = (user, on) =>
   send({
     to: user.email,
     subject: `Two-step verification is ${on ? 'on' : 'off'}`,
-    text: `Hi ${user.name}, two-step verification was just turned ${on ? 'on' : 'off'} for your Syncora account. If this was not you, reset your password now and tell your administrator.`,
+    text: `Hi ${user.name}, two-step verification was just turned ${on ? 'on' : 'off'} for your ${APP_NAME} account. If this was not you, reset your password now and tell your administrator.`,
     action: { label: 'Reset password', path: '/forgot-password' },
   });
 
+/** Tells the sales inbox about a request from the public site. Replies go to the person who asked. */
+export const sendEnquiry = ({ kind, email, company, lines }) =>
+  send({
+    to: env.SALES_EMAIL,
+    replyTo: email,
+    subject: `${kind === 'demo' ? 'Demo request' : 'Message'} from ${company}`,
+    text: lines.join('\n'),
+    action: { label: 'Open requests', path: '/platform' },
+  });
+
 export const sendTest = (to) =>
-  send({ to, subject: 'Syncora email works', text: `This message was sent by the Syncora setup check for ${env.APP_URL}.` });
+  send({ to, subject: `${APP_NAME} email works`, text: `This message was sent by the ${APP_NAME} setup check for ${env.APP_URL}.` });
 
 export const sendInvitation = ({ email, organizationName, inviterName, token }) =>
   send({
     to: email,
-    subject: `Join ${organizationName} on Syncora`,
+    subject: `Join ${organizationName} on ${APP_NAME}`,
     text: `${inviterName} invited you to join ${organizationName}. The invitation expires in 7 days.`,
     action: { label: 'Accept invitation', path: '/accept-invite', token },
   });
