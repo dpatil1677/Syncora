@@ -3,6 +3,8 @@ import { z } from 'zod';
 const schema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    // 'staging' marks a rehearsal copy: a badge on every page, [Staging] in emails, hidden from search engines.
+    APP_STAGE: z.enum(['', 'staging']).default(''),
     // API_PORT wins locally, where tools may set PORT for the web client. Hosts such as Render set PORT.
     API_PORT: z.coerce.number().int().optional(),
     PORT: z.coerce.number().int().default(4000),
@@ -28,6 +30,11 @@ const schema = z
     if (!env.MAIL_FROM.includes('@') || env.MAIL_FROM.includes('example.com')) fail('MAIL_FROM', 'must be an address your email provider lets you send from');
     // Without a name, MongoDB silently uses a database called "test".
     if (!/^mongodb(\+srv)?:\/\/[^/]+\/[^?]+/.test(env.MONGODB_URI)) fail('MONGODB_URI', 'must include a database name, for example ...mongodb.net/syncora');
+    // Keeps the rehearsal copy and the real one away from each other's data.
+    const database = env.MONGODB_URI.match(/^mongodb(?:\+srv)?:\/\/[^/]+\/([^?]+)/)?.[1] ?? '';
+    if (database && database.includes('staging') !== (env.APP_STAGE === 'staging')) {
+      fail('MONGODB_URI', env.APP_STAGE ? 'must name a database with "staging" in it, for example ...mongodb.net/syncora_staging' : 'names a staging database, but APP_STAGE is not staging');
+    }
     if (!env.APP_URL.startsWith('https://')) fail('APP_URL', 'must use https in production');
     if (env.BCRYPT_ROUNDS < 12) fail('BCRYPT_ROUNDS', 'must be at least 12 in production');
   });

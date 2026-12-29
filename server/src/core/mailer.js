@@ -39,7 +39,7 @@ async function send({ to, subject, text, action, replyTo, attachments }) {
     to,
     replyTo,
     attachments,
-    subject: subject.replace(/[\r\n]+/g, ' '),
+    subject: (env.APP_STAGE === 'staging' ? `[Staging] ${subject}` : subject).replace(/[\r\n]+/g, ' '),
     text: url ? `${text}\n\n${action.label}: ${url}\n` : text,
     html: `<p>${escapeHtml(text)}</p>${url ? `<p><a href="${url}">${escapeHtml(action.label)}</a></p>` : ''}`,
   };

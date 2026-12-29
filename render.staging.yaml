@@ -1,0 +1,37 @@
+# Render Blueprint for the staging copy. In Render choose New > Blueprint and enter this file's name
+# as the Blueprint Path. See STAGING.md. It shares nothing with render.yaml, the real site.
+services:
+  - type: web
+    name: syncora-staging
+    runtime: node
+    region: singapore
+    # The smallest paid plan. The free one blocks the email ports and has no Shell or pre-deploy check.
+    plan: 0.5c-512mb
+    numInstances: 1
+    branch: main
+    buildCommand: npm ci --include=dev && npm run build && npm prune --omit=dev
+    # A release with wrong settings or no database stops here, and the old one keeps running.
+    preDeployCommand: npm run check -w server
+    startCommand: node server/src/index.js
+    healthCheckPath: /api/health
+    maxShutdownDelaySeconds: 30
+    # Publishes a push to main once its checks on GitHub have passed.
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: APP_STAGE
+        value: staging
+      - key: JWT_SECRET
+        generateValue: true
+      - key: TRUST_PROXY
+        value: "1"
+      - key: MONGOMS_DISABLE_POSTINSTALL
+        value: "1"
+      # Render asks for these when you create the Blueprint.
+      - key: MONGODB_URI
+        sync: false
+      - key: SMTP_URL
+        sync: false
+      - key: MAIL_FROM
+        sync: false

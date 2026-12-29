@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import mongoose from 'mongoose';
 import { afterAll, beforeAll, expect, test } from '@jest/globals';
-import { restoreBackup, verifyBackup, writeBackup } from '../src/core/backup.js';
+import { rehearseRestore, restoreBackup, verifyBackup, writeBackup } from '../src/core/backup.js';
 import { connect, disconnect, registerCompany } from './helpers.js';
 
 let folder; let file; let target;
@@ -48,4 +48,18 @@ test('a damaged or cut-off file is refused', async () => {
   await expect(verifyBackup(broken)).rejects.toThrow(/damaged/);
   writeFileSync(broken, gzipSync(text.split('\n').slice(0, -3).join('\n')));
   await expect(verifyBackup(broken)).rejects.toThrow(/incomplete/);
+});
+
+test('a rehearsal restores, compares and cleans up, but never touches an existing copy', async () => {
+  const copy = mongoose.connection.getClient().db(`${mongoose.connection.name}_restore_test`);
+  const before = await everything(mongoose.connection);
+  const { counts } = await rehearseRestore(mongoose.connection, join(folder, 'r1.gz'));
+  expect(counts.leads).toBe(1);
+  expect(await copy.listCollections().toArray()).toEqual([]);
+  expect(await everything(mongoose.connection)).toBe(before);
+
+  await copy.collection('keep').insertOne({ mine: true });
+  await expect(rehearseRestore(mongoose.connection, join(folder, 'r2.gz'))).rejects.toThrow(/already has data/);
+  expect(await copy.collection('keep').countDocuments()).toBe(1);
+  await copy.dropDatabase();
 });

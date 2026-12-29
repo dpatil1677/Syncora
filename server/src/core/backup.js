@@ -15,7 +15,8 @@ const BATCH = 500;
  * checksum. All collections are read as of the same moment, so an invoice and its payments always match.
  */
 export async function writeBackup(connection, file) {
-  const { db, client } = connection.connection ?? connection;
+  const { db } = connection;
+  const client = connection.client ?? connection.getClient();
   const names = (await db.listCollections({}, { nameOnly: true }).toArray()).map((c) => c.name).filter((n) => !n.startsWith('system.')).sort();
   const session = client.startSession({ snapshot: true });
   const counts = {};
@@ -75,12 +76,17 @@ async function readBackup(file, onDoc = async () => {}) {
 
 export const verifyBackup = (file) => readBackup(file);
 
-/** Restores into an empty database only, so it can never overwrite one that is in use. */
-export async function restoreBackup(connection, file) {
-  const { db } = connection.connection ?? connection;
+async function refuseIfUsed(db) {
   for (const { name } of await db.listCollections({}, { nameOnly: true }).toArray()) {
     if (await db.collection(name).findOne({})) throw new Error(`The database "${db.databaseName}" already has data. Restore into a new, empty one.`);
   }
+}
+const connectionTo = (connection, db) => ({ db, client: connection.getClient() });
+
+/** Restores into an empty database only, so it can never overwrite one that is in use. */
+export async function restoreBackup(connection, file) {
+  const { db } = connection;
+  await refuseIfUsed(db);
   // Checked in full before the first write.
   const counts = await verifyBackup(file);
   let batch = [];
@@ -100,4 +106,33 @@ export async function restoreBackup(connection, file) {
     if (found !== count) throw new Error(`${name} has ${found} records instead of ${count}.`);
   }
   return counts;
+}
+
+/** One checksum over every document, in a fixed order. */
+async function fingerprint(file) {
+  const hash = createHash('sha256');
+  await readBackup(file, async (name, doc) => void hash.update(`${name}${EJSON.stringify(doc, { relaxed: false })}`));
+  return hash.digest('hex');
+}
+
+/**
+ * Proves that a restore works: saves the database, loads the copy next to it as <name>_restore_test,
+ * saves that too and compares the two. Then empties the test copy. The original is only read.
+ */
+export async function rehearseRestore(connection, file) {
+  const started = Date.now();
+  const db = connection.getClient().db(`${connection.name}_restore_test`);
+  // Checked before the clean-up is armed, so only what this run put there is ever removed.
+  await refuseIfUsed(db);
+  await writeBackup(connection, file);
+  const counts = await verifyBackup(file);
+  try {
+    await restoreBackup(connectionTo(connection, db), file);
+    await writeBackup(connectionTo(connection, db), `${file}.copy`);
+    const [before, after] = [await fingerprint(file), await fingerprint(`${file}.copy`)];
+    if (before !== after) throw new Error('The restored copy differs from the original.');
+  } finally {
+    for (const { name } of await db.listCollections({}, { nameOnly: true }).toArray()) await db.dropCollection(name);
+  }
+  return { counts, seconds: Math.round((Date.now() - started) / 1000) };
 }

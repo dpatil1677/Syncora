@@ -1,5 +1,12 @@
 # Changelog
 
+## Staging setup, December 2026
+
+- `render.staging.yaml` and `STAGING.md` for a separate rehearsal copy
+- `APP_STAGE=staging`: badge, `[Staging]` in email subjects, hidden from search engines
+- Staging and production refuse each other's database names
+- `npm run smoke` checks a live site, and `npm run backup -- --rehearse` proves a restore works
+
 ## Enterprise audit, December 2026
 
 ### Changed in a way that affects API clients

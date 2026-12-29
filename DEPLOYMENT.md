@@ -8,21 +8,7 @@ Keep passwords and connection strings in Render's settings only. Never put them 
 
 ## 1. Put the code on GitHub
 
-Create an empty **private** repository on GitHub, then run these in the project folder, with your repository's address in the third one:
-
-```bash
-git init -b main && git add . && git commit -m "Syncora"
-```
-
-```bash
-git status --ignored --short
-```
-
-```bash
-git remote add origin https://github.com/YOU/syncora.git && git push -u origin main
-```
-
-The second command should list `server/.env` with `!!`, which means it stays out of Git.
+Rehearse on a separate copy first: [STAGING.md](STAGING.md). Its first step also puts the code on GitHub, in an empty **private** repository.
 
 ## 2. Create the database
 
@@ -64,7 +50,7 @@ Before each release, Render runs `npm run check -w server`. It checks the settin
 
 ## 6. Check the live site
 
-1. Open `https://YOUR-SERVICE.onrender.com/api/health`. It should show `{"status":"ok"}`.
+1. On your computer, run `npm run smoke -w server -- https://YOUR-SERVICE.onrender.com`. All 9 checks should pass.
 2. In the service's **Shell**, send yourself a message and check that it arrives, and not as spam:
 
    ```bash

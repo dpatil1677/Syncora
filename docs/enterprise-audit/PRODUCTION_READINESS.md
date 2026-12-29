@@ -23,7 +23,7 @@
 - [x] Tenant isolation tested on every route group
 - [x] Backup and restore tested locally
 - [ ] CI passes on GitHub
-- [ ] Staging checked with real email
+- [ ] Staging checked with real email ([checklist](../../STAGING.md), configuration ready)
 - [ ] Backup restored from the hosted database
 - [ ] Uptime check and error alerts
 - [ ] Independent security test, before real payroll data

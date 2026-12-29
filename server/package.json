@@ -15,6 +15,7 @@
     "backup": "node --env-file-if-exists=.env scripts/backup.js",
     "restore": "node scripts/backup.js --restore",
     "ops-check": "node scripts/ops-check.js",
+    "smoke": "node scripts/smoke.js",
     "test": "NODE_OPTIONS=--experimental-vm-modules jest"
   },
   "jest": {

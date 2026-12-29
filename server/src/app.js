@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
@@ -40,6 +40,12 @@ export function createApp({ rateLimiting = true } = {}) {
   app.use(
     helmet({ contentSecurityPolicy: { directives: { 'img-src': ["'self'", 'data:', 'https:'] } } }),
   );
+  if (env.APP_STAGE === 'staging') {
+    app.use((_req, res, next) => {
+      res.set('X-Robots-Tag', 'noindex, nofollow');
+      next();
+    });
+  }
   app.use(cors({ origin: env.APP_URL, credentials: true }));
 
   app.get('/api/health', (_req, res) => {
@@ -76,10 +82,12 @@ export function createApp({ rateLimiting = true } = {}) {
   // In production the API can also serve the built web app, which keeps cookies same-site.
   const webRoot = fileURLToPath(new URL('../../client/dist', import.meta.url));
   if (isProduction && existsSync(webRoot)) {
+    // The web app reads data-stage to show the staging badge.
+    const page = readFileSync(`${webRoot}/index.html`, 'utf8').replace('<html', `<html${env.APP_STAGE ? ` data-stage="${env.APP_STAGE}"` : ''}`);
     // Built files have a hash in their name, so they never change. A missing one belongs to an older release.
     app.use('/assets', express.static(`${webRoot}/assets`, { immutable: true, maxAge: '1y' }), (_req, res) => res.sendStatus(404));
     app.use(express.static(webRoot, { index: false }));
-    app.get('/{*path}', (_req, res) => res.set('Cache-Control', 'no-cache').sendFile('index.html', { root: webRoot, cacheControl: false }));
+    app.get('/{*path}', (_req, res) => res.set('Cache-Control', 'no-cache').type('html').send(page));
   }
 
   app.use(errorHandler);

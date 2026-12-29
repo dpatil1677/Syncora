@@ -34,6 +34,7 @@ The seed command prints the demo accounts and their password. Without `SMTP_URL`
 | `npm run super-admin -w server -- you@example.com` | Grant platform access to a verified account (`--revoke` removes it) |
 | `npm run reset-two-step -w server -- you@example.com` | Turn off two-step verification for someone who lost their phone and codes |
 | `npm run backup -w server -- FILE` | Save and verify a copy of the database. `npm run restore` loads it into an empty one |
+| `npm run smoke -w server -- https://ADDRESS` | Check a running site from outside, without changing it (`--stage staging` for staging) |
 | `npm run ops-check -w server` | Measure speed and recovery on a temporary database |
 | `npm run docs:api -w server` | Regenerate the API and role lists. Run it after changing routes or permissions |
 
@@ -43,7 +44,7 @@ The [audit documents](docs/enterprise-audit/PROJECT_AUDIT.md) cover security, te
 
 ## Deploy it
 
-See [DEPLOYMENT.md](DEPLOYMENT.md).
+Start with a rehearsal copy: [STAGING.md](STAGING.md). The real site is in [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Structure
 

@@ -38,6 +38,14 @@ describe('production settings', () => {
     expect(problem({ [key]: value })).toContain(`${key}:`);
   });
 
+  test('staging and production cannot share a database', () => {
+    const staging = 'mongodb+srv://user:pass@cluster0.abcde.mongodb.net/syncora_staging?retryWrites=true';
+    expect(problem({ APP_STAGE: 'staging', MONGODB_URI: staging })).toBe('');
+    expect(problem({ APP_STAGE: 'staging' })).toContain('MONGODB_URI:');
+    expect(problem({ MONGODB_URI: staging })).toContain('MONGODB_URI:');
+    expect(problem({ APP_STAGE: 'stagin' })).toContain('APP_STAGE:');
+  });
+
   test('never print a secret', () => {
     const secrets = { JWT_SECRET: 'tooshort1', SMTP_URL: 'http://me:hunter2@host', MONGODB_URI: 'mongodb://me:hunter3@host' };
     expect(problem(secrets)).not.toMatch(/tooshort1|hunter/);
