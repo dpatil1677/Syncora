@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { GlassLink, GlassPage, LineField, PillButton, pillClass } from '../components/glass.jsx';
+import { LocalMail } from '../components/LocalMail.jsx';
 import { Alert, Button, FormError, Loading } from '../components/ui.jsx';
 import { api, describeError, endSession, startSession } from '../lib/api.js';
 import { formValues, useAction, useLinkToken } from '../lib/hooks.js';
@@ -13,7 +14,10 @@ export function ResendVerification({ email }) {
   const [sent, setSent] = useState(false);
   const resend = async () => setSent((await action.run(() => api.post('/auth/resend-verification', { email }))).ok);
   return sent ? (
-    <Alert tone="info">A new verification link is on its way.</Alert>
+    <>
+      <LocalMail to={email} />
+      <Alert tone="info">A new verification link is on its way.</Alert>
+    </>
   ) : (
     <>
       <FormError error={action.error} />
@@ -34,6 +38,7 @@ export function Register() {
   if (email) {
     return (
       <GlassPage title="Check your email" intro={`We sent the next step to ${email}. The link works for 24 hours.`} footer={<GlassLink to="/login">Go to sign in</GlassLink>}>
+        <LocalMail to={email} />
         <ResendVerification email={email} />
       </GlassPage>
     );
@@ -83,15 +88,21 @@ export function VerifyEmail() {
 export function ForgotPassword() {
   const action = useAction();
   const [message, setMessage] = useState(null);
+  const [email, setEmail] = useState('');
   const submit = async (event) => {
     const values = formValues(event);
     const { ok, result } = await action.run(() => api.post('/auth/forgot-password', values));
-    if (ok) setMessage(result.data.message);
+    if (!ok) return;
+    setEmail(values.email);
+    setMessage(result.data.message);
   };
   return (
     <GlassPage title="Reset your password" intro="We will email you a link to choose a new one." footer={<GlassLink to="/login">Back to sign in</GlassLink>}>
       {message ? (
-        <Alert tone="info">{message}</Alert>
+        <>
+          <LocalMail to={email} />
+          <Alert tone="info">{message}</Alert>
+        </>
       ) : (
         <form onSubmit={submit} noValidate className="space-y-5">
           <FormError error={action.error} />

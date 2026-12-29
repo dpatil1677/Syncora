@@ -6,6 +6,12 @@ import { log } from './logger.js';
 /** Messages captured in tests. */
 export const outbox = [];
 
+/** The latest emails on a developer's own computer, which has no mail server. Null everywhere else. */
+export const localMail = keepsMailLocally(env) ? [] : null;
+export function keepsMailLocally({ NODE_ENV, SMTP_URL, APP_URL }) {
+  return NODE_ENV === 'development' && !SMTP_URL && new URL(APP_URL).hostname === 'localhost';
+}
+
 /** Connection settings from a URL such as smtps://user:password@host:465. */
 export function smtpOptions(address, requireTLS) {
   const url = new URL(address);
@@ -54,6 +60,8 @@ async function send({ to, subject, text, action, replyTo, attachments }) {
       return false;
     }
   } else {
+    localMail?.unshift({ to, subject: message.subject, label: action?.label, url });
+    if (localMail) localMail.length = Math.min(localMail.length, 20);
     console.log(`\n--- email (not sent, SMTP_URL is empty) ---\nTo: ${to}\nSubject: ${message.subject}\n\n${message.text}${attachments ? `\n[attached: ${attachments.map((a) => a.filename).join(', ')}]\n` : ''}---\n`);
   }
   return true;

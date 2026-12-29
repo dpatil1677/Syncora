@@ -1,5 +1,6 @@
 import { UserPlus } from 'lucide-react';
 import { useState } from 'react';
+import { LocalMail } from '../components/LocalMail.jsx';
 import { Alert, Badge, Button, Cell, ConfirmModal, Empty, Field, FormError, Modal, PageHeader, Panel, Resource, Table } from '../components/ui.jsx';
 import { api } from '../lib/api.js';
 import { formatDate, formValues, useAction, useResource } from '../lib/hooks.js';
@@ -47,7 +48,7 @@ function InviteModal({ roles, departments, onClose, onDone }) {
   const submit = async (event) => {
     const values = formValues(event);
     const body = { email: values.email, roleId: values.roleId ?? '', departmentId: values.departmentId || null };
-    if ((await action.run(() => api.post('/invitations', body))).ok) onDone(`Invitation sent to ${values.email}.`);
+    if ((await action.run(() => api.post('/invitations', body))).ok) onDone(`Invitation sent to ${values.email}.`, values.email);
   };
   return (
     <Modal title="Invite a member" onClose={onClose}>
@@ -83,8 +84,8 @@ function EditModal({ member, isSelf, roles, departments, onClose, onDone }) {
 function Invitations({ resource, onChange }) {
   const action = useAction();
   const { organization } = useSession();
-  const act = async (fn, message) => {
-    if ((await action.run(fn)).ok) onChange(message);
+  const act = async (fn, message, email) => {
+    if ((await action.run(fn)).ok) onChange(message, email);
   };
   return (
     <section className="mt-8">
@@ -104,7 +105,7 @@ function Invitations({ resource, onChange }) {
                     <Cell>{i.department?.name ?? 'None'}</Cell>
                     <Cell>{i.expired ? <Badge tone="bad">Expired</Badge> : formatDate(i.expiresAt, organization.settings.timezone)}</Cell>
                     <Cell className="text-right whitespace-nowrap">
-                      <Button variant="ghost" disabled={action.busy} aria-label={`Resend invitation to ${i.email}`} onClick={() => act(() => api.post(`/invitations/${i.id}/resend`), `A new link was sent to ${i.email}.`)}>
+                      <Button variant="ghost" disabled={action.busy} aria-label={`Resend invitation to ${i.email}`} onClick={() => act(() => api.post(`/invitations/${i.id}/resend`), `A new link was sent to ${i.email}.`, i.email)}>
                         Resend
                       </Button>
                       <Button variant="ghost" disabled={action.busy} aria-label={`Revoke invitation to ${i.email}`} onClick={() => act(() => api.delete(`/invitations/${i.id}`), `The invitation to ${i.email} was revoked.`)}>
@@ -131,6 +132,7 @@ export default function Members() {
   const departments = useResource(can('departments.read') ? '/departments' : null);
   const [dialog, setDialog] = useState(null);
   const [message, setMessage] = useState(null);
+  const [invited, setInvited] = useState(null);
   const status = useAction();
 
   // Only offer roles the API would accept from this user.
@@ -142,9 +144,10 @@ export default function Members() {
     setDialog(null);
     status.clear();
   };
-  const done = (text) => {
+  const done = (text, email = null) => {
     close();
     setMessage(text);
+    setInvited(email);
     members.reload();
     invitations.reload();
   };
@@ -164,6 +167,7 @@ export default function Members() {
         )}
       </PageHeader>
       <div className="mb-4 empty:hidden">
+        {invited && <LocalMail key={message} to={invited} />}
         <Alert tone="info">{message}</Alert>
         {!dialog && <FormError error={status.error} />}
       </div>

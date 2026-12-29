@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import { readEnv } from '../src/config/env.js';
-import { smtpOptions } from '../src/core/mailer.js';
+import { keepsMailLocally, smtpOptions } from '../src/core/mailer.js';
 
 const good = {
   NODE_ENV: 'production',
@@ -56,6 +56,14 @@ describe('production settings', () => {
     expect(readEnv({ ...good, APP_URL: '', RENDER_EXTERNAL_URL }).APP_URL).toBe(RENDER_EXTERNAL_URL);
     expect(readEnv({ ...good, RENDER_EXTERNAL_URL }).APP_URL).toBe('https://app.syncora.test');
   });
+});
+
+test('emails are readable on screen only in local development without a mail server', () => {
+  const local = { NODE_ENV: 'development', SMTP_URL: '', APP_URL: 'http://localhost:5173' };
+  expect(keepsMailLocally(local)).toBe(true);
+  for (const change of [{ NODE_ENV: 'production' }, { NODE_ENV: 'test' }, { SMTP_URL: 'smtps://mail.test' }, { APP_URL: 'https://app.syncora.test' }]) {
+    expect(keepsMailLocally({ ...local, ...change })).toBe(false);
+  }
 });
 
 test('email settings decode the password and insist on encryption', () => {

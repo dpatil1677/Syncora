@@ -8,6 +8,7 @@
 - Plans show "Ask for a price" until `price` is set in `content.js`. There is no billing, and plans do not limit anything
 - The product name is in `client/src/brand.js` and `server/src/config/brand.js`
 - `npm run site:pictures` retakes the pictures of the app with sample data
+- In local development without a mail server, the page shows the link that would have been emailed. Staging and production never do
 - The public site opens even when the API cannot be reached
 
 ## Staging setup, December 2026

@@ -6,6 +6,7 @@ import express from 'express';
 import helmet from 'helmet';
 import mongoose from 'mongoose';
 import { env, isProduction } from './config/env.js';
+import { localMail } from './core/mailer.js';
 import {
   authenticate,
   checkOrigin,
@@ -78,6 +79,15 @@ export function createApp({ rateLimiting = true } = {}) {
   app.use('/api/crm', tenant, crmRoutes(limiters));
   app.use('/api/erp', tenant, erpRoutes(limiters));
   app.use('/api/hr', tenant, hrRoutes(limiters));
+
+  // Lets the web app show links that could not be emailed. Exists only in local development, and answers only this computer.
+  if (localMail) {
+    app.get('/api/local-mail', (req, res) => {
+      const here = req.hostname === 'localhost' && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+      const mail = here && localMail.find((m) => m.to === String(req.query.to).trim().toLowerCase());
+      res.set('Cache-Control', 'no-store').json(mail || null);
+    });
+  }
 
   app.use('/api', notFoundHandler);
 

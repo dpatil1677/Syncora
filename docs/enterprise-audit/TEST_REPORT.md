@@ -4,7 +4,7 @@ Last run on 29 December 2026, macOS, Node 26, after the staging setup. **All pas
 
 | Suite | Command | Passed | Failed |
 |---|---|--:|--:|
-| API and unit tests (21 files) | `npm test` | 250 | 0 |
+| API and unit tests (21 files) | `npm test` | 251 | 0 |
 | Browser tests in Chrome, desktop and phone size | `npm run test:e2e` | 22 | 0 |
 | Lint | `npm run lint` | No errors | 0 |
 | Production build | `npm run build` | Builds | 0 |
