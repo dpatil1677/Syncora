@@ -4,8 +4,8 @@ Last run on 29 December 2026, macOS, Node 26, after the staging setup. **All pas
 
 | Suite | Command | Passed | Failed |
 |---|---|--:|--:|
-| API and unit tests (22 files) | `npm test` | 256 | 0 |
-| Browser tests in Chrome, desktop and phone size | `npm run test:e2e` | 24 | 0 |
+| API and unit tests (22 files) | `npm test` | 257 | 0 |
+| Browser tests in Chrome, desktop and phone size | `npm run test:e2e` | 26 | 0 |
 | Lint | `npm run lint` | No errors | 0 |
 | Production build | `npm run build` | Builds | 0 |
 | Clean install from Git into an empty folder | `npm ci`, build, lint, 8 tests | 8 | 0 |
@@ -35,7 +35,7 @@ The simulation found no new defect. The load and outage check found BUG-007.
 
 ## Browser tests
 
-Sign-up and sign-out, lead to deal, search by keyboard, import and export, two-step verification, an invited employee's restricted view, two people editing one record, a lost connection, and opening every menu page on desktop and phone sizes. Any script error fails the test.
+Sign-up and sign-out, lead to deal, a deal's next step and stage bar, search by keyboard, import and export, two-step verification, an invited employee's restricted view, two people editing one record, a lost connection, and opening every menu page on desktop and phone sizes. Any script error fails the test.
 
 ## Not tested
 

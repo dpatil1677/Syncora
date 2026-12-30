@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, describeError } from './api.js';
 
-/** Loads a GET endpoint. Pass null to skip it. Keeps showing old data while reloading. */
-export function useResource(path) {
+/** Loads a GET endpoint. Pass null to skip it. Keeps showing old data while reloading. A new revision loads it again. */
+export function useResource(path, revision = 0) {
   const [state, setState] = useState({ data: null, error: null });
   const [version, setVersion] = useState(0);
 
@@ -16,7 +16,7 @@ export function useResource(path) {
         if (!controller.signal.aborted) setState((s) => ({ ...s, error: describeError(err) }));
       });
     return () => controller.abort();
-  }, [path, version]);
+  }, [path, version, revision]);
 
   const reload = useCallback(() => setVersion((v) => v + 1), []);
   return { ...state, loading: Boolean(path) && !state.data && !state.error, reload };

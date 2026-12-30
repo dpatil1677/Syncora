@@ -1,5 +1,11 @@
 # Changelog
 
+## Next steps on deals, December 2026
+
+- Cards on the deal board show the next planned activity, or that nothing is planned. Late steps and passed closing dates are red
+- The deal page has a stage bar in place of the stage list, a "Mark as lost" button, and the next step with "Mark as done" or "Plan next step"
+- Deals in API answers also carry `nextStep` (the earliest unfinished activity of the deal or the lead it came from, or `null`) and `closeOverdue`. Closed deals have neither. Nothing was removed or renamed
+
 ## Today list on the dashboard, December 2026
 
 - The dashboard opens with what is waiting for the signed-in person: their tasks and follow-ups due by today, and requests they can decide (leave, attendance corrections, expenses, payroll)

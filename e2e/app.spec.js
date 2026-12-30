@@ -88,6 +88,46 @@ test('a lead becomes a deal, and search finds it with the keyboard', async ({ pa
   await expect(page.getByRole('heading', { name: 'Zelda Prospect' })).toBeVisible();
 });
 
+test('a deal shows its next step and moves along the stage bar @phone', async ({ page }) => {
+  await signUp(page);
+  await addLead(page, 'Nora Next');
+  await page.getByRole('button', { name: /Convert/ }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Deal title').fill('Nora website');
+  await dialog.getByLabel(/^Value/).fill('50000');
+  await dialog.getByRole('button', { name: /Convert|Create/ }).click();
+
+  await page.getByRole('button', { name: 'Plan next step' }).click();
+  await dialog.getByLabel('Subject').fill('Send the price');
+  await dialog.getByLabel('When').fill('2026-01-05T10:00');
+  await dialog.getByRole('button', { name: 'Plan next step' }).click();
+  await expect(dialog).toBeHidden();
+  const activity = page.getByRole('checkbox', { name: /Send the price/ });
+  await expect(activity).not.toBeChecked();
+
+  const stages = page.getByRole('list', { name: 'Stage' });
+  await stages.getByRole('button', { name: 'Move to Proposal' }).click();
+  await expect(stages.locator('[aria-current=step]')).toHaveText('Proposal');
+
+  await page.goto('/app/crm/deals');
+  const card = page.getByRole('region', { name: 'Proposal' }).getByRole('listitem');
+  await expect(card).toContainText('Send the price');
+  await expect(card).toContainText('Overdue');
+  await card.getByRole('link', { name: 'Nora website' }).click();
+
+  // The next step and the activity list below stay in step, both ways.
+  await page.getByRole('button', { name: 'Mark as done' }).click();
+  await expect(page.getByText('Nothing is planned for this deal.')).toBeVisible();
+  await expect(activity).toBeChecked();
+  await activity.click();
+  await expect(page.getByRole('button', { name: 'Mark as done' })).toBeVisible();
+
+  await stages.getByRole('button', { name: 'Move to Won' }).click();
+  await dialog.getByRole('button', { name: 'Mark as won' }).click();
+  await expect(stages.locator('[aria-current=step]')).toHaveText('Won');
+  await expect(page.getByRole('button', { name: 'Reopen deal' })).toBeVisible();
+});
+
 test('the dashboard lists what is due, and ticking it off can be undone @phone', async ({ page }) => {
   await signUp(page);
   await expect(page.getByText('No follow-ups due today.')).toBeVisible();

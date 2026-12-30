@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { Plus } from 'lucide-react';
+import { CalendarClock, CircleAlert, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ExportButton } from '../../components/ExportButton.jsx';
@@ -59,6 +59,27 @@ export function OutcomeModal({ deal, stage, onClose, onDone }) {
   );
 }
 
+/** What happens next on an open deal, or that nothing is planned. */
+function CardStep({ step }) {
+  const Icon = step && !step.overdue ? CalendarClock : CircleAlert;
+  return (
+    <p className={clsx('mt-2.5 flex items-start gap-1.5 border-t border-line pt-2.5 text-xs', step ? step.overdue && 'text-danger' : 'text-warn')}>
+      <Icon aria-hidden className="mt-px size-3.5 shrink-0" />
+      {step ? (
+        <span className="min-w-0">
+          <span className="line-clamp-2 font-medium wrap-break-word">{step.subject}</span>
+          <span className={clsx(!step.overdue && 'text-muted')}>
+            {step.overdue && 'Overdue: '}
+            {formatDate(step.dueAt)}
+          </span>
+        </span>
+      ) : (
+        'No next step'
+      )}
+    </p>
+  );
+}
+
 function DealCard({ deal, draggable, onDragStart, onDragEnd }) {
   return (
     <li
@@ -73,8 +94,10 @@ function DealCard({ deal, draggable, onDragStart, onDragEnd }) {
       <p className="truncate text-muted">{deal.customer?.name ?? (deal.lead?.company || deal.lead?.name)}</p>
       <p className="mt-2 font-semibold tabular-nums">{formatMoney(deal.amount, deal.currency)}</p>
       <p className="mt-1 text-xs text-muted">
-        {[isOpen(deal.stage) && `${deal.probability}%`, deal.expectedCloseDate && isOpen(deal.stage) && `closes ${formatDate(deal.expectedCloseDate, 'UTC')}`, deal.owner?.name].filter(Boolean).join(', ')}
+        {[isOpen(deal.stage) && `${deal.probability}%`, deal.expectedCloseDate && isOpen(deal.stage) && !deal.closeOverdue && `closes ${formatDate(deal.expectedCloseDate, 'UTC')}`, deal.owner?.name].filter(Boolean).join(', ')}
       </p>
+      {deal.closeOverdue && <p className="mt-1 text-xs font-medium text-danger">Should have closed {formatDate(deal.expectedCloseDate, 'UTC')}</p>}
+      {isOpen(deal.stage) && <CardStep step={deal.nextStep} />}
     </li>
   );
 }

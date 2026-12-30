@@ -11,6 +11,7 @@ import { can, validate } from '../../middleware/index.js';
 import { Activity, Contact, Customer, Deal, Lead, Project } from '../../models/index.js';
 import { DEAL_STAGES, OPEN_STAGES } from '../../models/crm.js';
 import { canOpenProject } from '../erp/access.js';
+import { today } from '../erp/invoice-view.js';
 import { assertCurrent, findCustomer, findDeal, lock, notifyAssigned, ownFilter, person, resolveOwner } from './access.js';
 
 /** Default chance of winning at each stage. Open deals can override it. */
@@ -39,7 +40,34 @@ const refs = [
   { path: 'leadId', select: 'name company email' },
   { path: 'customerId', select: 'name email' },
 ];
-const present = (d) => ({
+/** The earliest unfinished activity planned for each open deal, by deal id. Includes those planned on its lead, as the deal's history does. */
+async function nextSteps(deals) {
+  const open = deals.filter((d) => OPEN_STAGES.includes(d.stage));
+  if (open.length === 0) return new Map();
+  const leadOf = (d) => d.leadId?._id ?? d.leadId;
+  const planned = await Activity.aggregate([
+    {
+      $match: {
+        completedAt: null,
+        type: { $ne: 'note' },
+        dueAt: { $ne: null },
+        $or: [{ dealId: { $in: open.map((d) => d._id) } }, { leadId: { $in: open.map(leadOf).filter(Boolean) } }],
+      },
+    },
+    { $sort: { dueAt: 1, _id: 1 } },
+    { $group: { _id: { $ifNull: ['$dealId', '$leadId'] }, first: { $first: { id: '$_id', type: '$type', subject: '$subject', dueAt: '$dueAt' } } } },
+  ]);
+  const first = new Map(planned.map((p) => [String(p._id), p.first]));
+  const now = new Date();
+  return new Map(
+    open.map((d) => {
+      const [step] = [first.get(d.id), first.get(String(leadOf(d)))].filter(Boolean).sort((a, b) => a.dueAt - b.dueAt);
+      return [d.id, step ? { ...step, overdue: step.dueAt < now } : null];
+    }),
+  );
+}
+
+const present = (req, d, steps) => ({
   id: d.id,
   version: d.__v ?? 0,
   title: d.title,
@@ -51,13 +79,15 @@ const present = (d) => ({
   stage: d.stage,
   probability: d.probability,
   expectedCloseDate: d.expectedCloseDate,
+  closeOverdue: OPEN_STAGES.includes(d.stage) && Boolean(d.expectedCloseDate) && d.expectedCloseDate < today(req),
+  nextStep: steps.get(d.id) ?? null,
   lostReason: d.lostReason,
   closedAt: d.closedAt,
   createdAt: d.createdAt,
 });
-const respond = async (deal) => {
+const respond = async (req, deal) => {
   await deal.populate(refs);
-  return { deal: present(deal) };
+  return { deal: present(req, deal, await nextSteps([deal])) };
 };
 
 /** Finds or creates the customer behind a won deal. Runs inside the winning transaction. */
@@ -103,6 +133,7 @@ router.get('/', validate({ query: z.object({ ...exportable, ownerId: s.objectId.
       Deal.find({ ...filter, stage }).sort('-updatedAt').limit(PER_STAGE).populate(refs),
     ),
   ]);
+  const steps = await nextSteps(columns.flat());
   return res.json({
     stages: DEAL_STAGES.map((stage, i) => {
       const own = totals.filter((t) => t._id.stage === stage);
@@ -110,7 +141,7 @@ router.get('/', validate({ query: z.object({ ...exportable, ownerId: s.objectId.
         stage,
         count: own.reduce((sum, t) => sum + t.count, 0),
         totals: own.map((t) => ({ currency: t._id.currency, amount: t.amount })),
-        items: columns[i].map(present),
+        items: columns[i].map((d) => present(req, d, steps)),
       };
     }),
   });
@@ -120,7 +151,7 @@ router.get('/:id', validate({ params: s.idParams }), async (req, res) => {
   const deal = await findDeal(req, req.valid.params.id);
   const project = await Project.findOne({ dealId: deal._id });
   res.json({
-    ...(await respond(deal)),
+    ...(await respond(req, deal)),
     project: project && {
       id: project.id,
       number: project.number,
@@ -155,7 +186,7 @@ router.post(
       await notifyAssigned(req, ownerId, `You were assigned the deal ${created.title}.`, `/app/crm/deals/${created.id}`);
       return created;
     });
-    res.status(201).json(await respond(deal));
+    res.status(201).json(await respond(req, deal));
   },
 );
 
@@ -175,7 +206,7 @@ router.put('/:id', can('crm.write'), validate({ params: s.idParams, body: update
     await recordAudit('deal.updated', { targetType: 'Deal', targetId: found._id, metadata: { name: found.title } });
     return found;
   });
-  res.json(await respond(deal));
+  res.json(await respond(req, deal));
 });
 
 router.patch('/:id/stage', can('crm.write'), validate({ params: s.idParams, body: stageBody }), async (req, res) => {
@@ -212,7 +243,7 @@ router.patch('/:id/stage', can('crm.write'), validate({ params: s.idParams, body
     }
     return found;
   });
-  res.json(await respond(deal));
+  res.json(await respond(req, deal));
 });
 
 export default router;

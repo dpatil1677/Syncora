@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, test } from '@jest/globals';
 import { runInTenant } from '../src/core/context.js';
-import { formatMoney } from '../src/core/money.js';
+import { addDays, formatMoney, todayIn } from '../src/core/money.js';
 import { Activity, Customer, Deal, Organization, Quotation } from '../src/models/index.js';
 import { renderDocument } from '../src/core/document-pdf.js';
 import { calculateTotals } from '../src/core/line-items.js';
@@ -326,6 +326,37 @@ describe('lists, activities and reminders', () => {
     const names = async (q) => (await ok(rep.get(`/crm/leads?q=${encodeURIComponent(q)}`))).items.map((l) => l.name);
     expect(await names('(TEST) a.b')).toEqual(['Dot (test) a.b']);
     expect(await names('a.*b')).toEqual([]);
+  });
+
+  test('open deals show the earliest unfinished step and an overdue close date', async () => {
+    const past = '2020-01-01T10:00:00Z';
+    const { lead, dealId } = await newLeadDeal();
+    const get = async () => (await ok(rep.get(`/crm/deals/${dealId}`))).deal;
+    const onBoard = async () => (await ok(rep.get('/crm/deals'))).stages.flatMap((c) => c.items).find((d) => d.id === dealId);
+    const plan = async (subject, dueAt, extra) => (await ok(rep.post('/crm/activities', { type: 'call', subject, dueAt, dealId, ...extra }), 201)).activity;
+    expect(await get()).toMatchObject({ nextStep: null, closeOverdue: false });
+
+    await plan('Later', '2031-01-01T10:00:00Z');
+    await plan('Just a note', null, { type: 'note' });
+    const sooner = await plan('Sooner', '2030-01-01T10:00:00Z');
+    expect((await get()).nextStep).toMatchObject({ id: sooner.id, subject: 'Sooner', type: 'call', overdue: false });
+
+    // Work planned on the lead before it became a deal still counts.
+    await inSales(() => Activity.create([{ leadId: lead.id, assigneeId: rep.user.id, type: 'call', subject: 'From the lead', dueAt: past }]));
+    expect((await onBoard()).nextStep).toMatchObject({ subject: 'From the lead', overdue: true });
+    await ok(rep.patch(`/crm/activities/${(await get()).nextStep.id}/completion`, { completed: true }));
+    expect((await onBoard()).nextStep).toMatchObject({ subject: 'Sooner', overdue: false });
+
+    const edit = (expectedCloseDate) => ok(rep.put(`/crm/deals/${dealId}`, { title: 'Website', amount: 1, probability: 20, expectedCloseDate }));
+    const today = todayIn('Asia/Kolkata');
+    expect((await edit(today)).deal.closeOverdue).toBe(false);
+    expect((await edit(addDays(today, -1))).deal.closeOverdue).toBe(true);
+    expect((await onBoard()).closeOverdue).toBe(true);
+
+    // A closed deal has nothing left to chase.
+    await ok(stage(rep, dealId, { stage: 'lost', lostReason: 'Budget' }));
+    expect(await get()).toMatchObject({ nextStep: null, closeOverdue: false });
+    expect(await onBoard()).toMatchObject({ nextStep: null, closeOverdue: false });
   });
 
   test('pipeline totals match the deals behind them', async () => {

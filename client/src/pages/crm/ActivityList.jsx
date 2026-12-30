@@ -7,7 +7,7 @@ import { formatDate, query, useAction, useResource } from '../../lib/hooks.js';
 import { useCan } from '../../lib/store.js';
 import { Options, RecordLink } from './shared.jsx';
 
-const TYPES = { call: 'Call', meeting: 'Meeting', follow_up: 'Follow-up', note: 'Note' };
+export const TYPES = { call: 'Call', meeting: 'Meeting', follow_up: 'Follow-up', note: 'Note' };
 const icons = { call: Phone, meeting: CalendarClock, follow_up: CornerDownRight, note: StickyNote };
 
 /** ISO time to the local value a datetime-local input expects. */
@@ -18,18 +18,21 @@ const toLocalInput = (iso) => {
 };
 const isOverdue = (a) => a.type !== 'note' && !a.completedAt && new Date(a.dueAt) < new Date();
 
-function ActivityModal({ activity, target, onClose, onDone }) {
-  const [type, setType] = useState(activity?.type ?? 'call');
+/** planning leaves out notes, which record what happened instead of something to do. */
+export function ActivityModal({ activity, target, planning = false, onClose, onDone }) {
+  const [type, setType] = useState(activity?.type ?? (planning ? 'follow_up' : 'call'));
+  const { note, ...plannable } = TYPES;
+  const adding = planning ? 'Plan next step' : 'Add activity';
   const save = (values) => {
     const body = { ...values, dueAt: values.dueAt ? new Date(values.dueAt).toISOString() : null };
     return activity ? api.put(`/crm/activities/${activity.id}`, body) : api.post('/crm/activities', { ...body, ...target });
   };
   return (
-    <FormModal title={activity ? 'Edit activity' : 'Add activity'} submitLabel={activity ? 'Save changes' : 'Add activity'} onClose={onClose} onSubmit={save} onDone={onDone}>
+    <FormModal title={activity ? 'Edit activity' : adding} submitLabel={activity ? 'Save changes' : adding} onClose={onClose} onSubmit={save} onDone={onDone}>
       {(errors) => (
         <>
           <Field as="select" label="Type" name="type" value={type} onChange={(e) => setType(e.target.value)}>
-            <Options of={TYPES} />
+            <Options of={planning ? plannable : { ...plannable, note }} />
           </Field>
           <Field label="Subject" name="subject" defaultValue={activity?.subject} error={errors.subject} />
           {type !== 'note' && (
@@ -125,12 +128,16 @@ export function ActivityRows({ items, onChange, showAbout = false }) {
   );
 }
 
-/** History and planned work of one lead, deal or customer. target is e.g. { dealId }. */
-export function ActivityPanel({ target, canAdd = true }) {
+/** History and planned work of one lead, deal or customer. target is e.g. { dealId }. A new revision reloads it, onChange reports its own changes. */
+export function ActivityPanel({ target, canAdd = true, revision, onChange }) {
   const can = useCan();
   const [page, setPage] = useState(1);
   const [adding, setAdding] = useState(false);
-  const activities = useResource(`/crm/activities?${query({ ...target, page })}`);
+  const activities = useResource(`/crm/activities?${query({ ...target, page })}`, revision);
+  const changed = () => {
+    activities.reload();
+    onChange?.();
+  };
   return (
     <Section
       title="Activity"
@@ -151,7 +158,7 @@ export function ActivityPanel({ target, canAdd = true }) {
               <Empty title="No activity yet">Record a call, plan a follow-up or write a note.</Empty>
             ) : (
               <>
-                <ActivityRows items={data.items} onChange={activities.reload} />
+                <ActivityRows items={data.items} onChange={changed} />
                 <Pager {...data} onChange={setPage} />
               </>
             )
@@ -164,7 +171,7 @@ export function ActivityPanel({ target, canAdd = true }) {
           onClose={() => setAdding(false)}
           onDone={() => {
             setAdding(false);
-            activities.reload();
+            changed();
           }}
         />
       )}

@@ -26,6 +26,7 @@ test('every public page opens, fits the screen, and links only to pages that exi
   expect([...links].filter((l) => !PAGES.includes(l) && !['/login', '/register'].includes(l))).toEqual([]);
   // The sitemap leaves nothing out.
   await page.goto('/sitemap');
+  await expect(page.getByRole('heading', { name: 'Sitemap', level: 1 })).toBeVisible();
   const listed = await page.locator('main a').evaluateAll((all) => all.map((a) => a.getAttribute('href')));
   expect(PAGES.filter((p) => p !== '/sitemap' && !listed.includes(p))).toEqual([]);
 });
