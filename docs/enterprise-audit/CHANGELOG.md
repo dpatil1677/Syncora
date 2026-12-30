@@ -1,5 +1,10 @@
 # Changelog
 
+## Interviews in the Today list, December 2026
+
+- The dashboard's Today list shows the interviews the signed-in person holds today, and earlier ones still without a result. Results can be recorded there. The part is hidden when there are none
+- `GET /dashboard/today` also answers `interviews`, or `null` when there are none
+
 ## Next steps on deals, December 2026
 
 - Cards on the deal board show the next planned activity, or that nothing is planned. Late steps and passed closing dates are red

@@ -1,17 +1,19 @@
 import clsx from 'clsx';
-import { CalendarCheck, ChevronRight, ClipboardCheck, ListTodo } from 'lucide-react';
+import { CalendarCheck, ChevronRight, ClipboardCheck, ListTodo, UserRoundSearch } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { RecordLink } from '../components/records.jsx';
-import { FormError, Panel, Resource } from '../components/ui.jsx';
+import { Button, FormError, Panel, Resource } from '../components/ui.jsx';
 import { api } from '../lib/api.js';
 import { formatDate, useAction, useResource } from '../lib/hooks.js';
 import { formatMoney } from '../lib/money.js';
-import { useCan } from '../lib/store.js';
+import { useCan, useSession } from '../lib/store.js';
+import { ResultModal } from './hr/Interviews.jsx';
+import { WebLink } from './hr/recruiting.jsx';
 import { formatDay, formatPeriod } from './hr/shared.jsx';
 
 const ACTIVITY_TYPES = { call: 'Call', meeting: 'Meeting', follow_up: 'Follow-up' };
-const formatTime = (instant) => new Intl.DateTimeFormat(undefined, { timeStyle: 'short' }).format(new Date(instant));
+const formatTime = (instant, timeZone) => new Intl.DateTimeFormat(undefined, { timeStyle: 'short', timeZone }).format(new Date(instant));
 const isToday = (instant) => new Date(instant).toDateString() === new Date().toDateString();
 const formatMonth = (month) => new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`));
 
@@ -60,12 +62,58 @@ function Row({ id, name, detail, when, overdue, done, disabled, onToggle }) {
   );
 }
 
+/** Interviews are set in the company's time zone, so their times are shown in it. */
+function Interviews({ list, left, done, onReported }) {
+  const can = useCan();
+  const { timezone } = useSession().organization.settings;
+  const [open, setOpen] = useState(null);
+  return (
+    <div className="border-b border-line">
+      <Group icon={UserRoundSearch} title="Interviews" left={left} shown={list.items.length} total={list.total} to={can('hr.self') ? '/app/hr/me' : undefined}>
+        {list.items.map((i) => (
+          <li key={i.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2 text-sm">
+            <div className="min-w-0">
+              <p className="font-medium wrap-break-word">{i.candidate.name}</p>
+              <p className="flex flex-wrap gap-x-3 wrap-break-word text-muted">
+                <span className={clsx(i.overdue && !done.includes(i.id) && 'font-semibold text-danger')}>
+                  {i.overdue ? `No result since ${formatDate(i.at, timezone)}` : formatTime(i.at, timezone)}
+                </span>
+                <span>{i.job}</span>
+                {i.place && <WebLink href={i.place} />}
+                {i.candidate.resumeUrl && <WebLink href={i.candidate.resumeUrl}>Resume</WebLink>}
+              </p>
+            </div>
+            {done.includes(i.id) ? (
+              <p className="text-muted">Result saved</p>
+            ) : (
+              <Button variant="secondary" aria-label={`Record result for ${i.candidate.name}`} onClick={() => setOpen(i)}>
+                Record result
+              </Button>
+            )}
+          </li>
+        ))}
+      </Group>
+      {open && (
+        <ResultModal
+          interview={open}
+          name={open.candidate.name}
+          onClose={() => setOpen(null)}
+          onDone={() => {
+            setOpen(null);
+            onReported(open.id);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
 function Lists({ data, onChange }) {
   const can = useCan();
   const action = useAction();
   // Ids ticked since the list was loaded.
   const [done, setDone] = useState([]);
-  const { tasks, followUps, approvals } = data;
+  const { interviews, tasks, followUps, approvals } = data;
   const toggle = async (id, send) => {
     const finished = !done.includes(id);
     if (!(await action.run(() => send(finished))).ok) return;
@@ -79,6 +127,17 @@ function Lists({ data, onChange }) {
       <div className="px-5 pt-5 empty:hidden">
         <FormError error={action.error} />
       </div>
+      {interviews && (
+        <Interviews
+          list={interviews}
+          left={left(interviews)}
+          done={done}
+          onReported={(id) => {
+            setDone((ids) => [...ids, id]);
+            onChange();
+          }}
+        />
+      )}
       <div className={clsx('grid divide-y divide-line lg:divide-x lg:divide-y-0', { 2: 'lg:grid-cols-2', 3: 'lg:grid-cols-3' }[groups])}>
         {tasks && (
           <Group icon={ListTodo} title="Tasks" left={left(tasks)} shown={tasks.items.length} total={tasks.total} empty="No tasks due today." to="/app/erp/tasks">
@@ -141,7 +200,7 @@ function Lists({ data, onChange }) {
 export default function Today({ onChange }) {
   const list = useResource('/dashboard/today');
   const { data } = list;
-  if (data && !data.tasks && !data.followUps && !data.approvals) return null;
+  if (data && !data.interviews && !data.tasks && !data.followUps && !data.approvals) return null;
   return (
     <section className="mb-8 animate-rise">
       <div className="mb-3 flex flex-wrap items-baseline gap-x-3">

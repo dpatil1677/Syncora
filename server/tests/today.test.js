@@ -37,7 +37,7 @@ afterAll(disconnect);
 const expense = (who, description) => ok(who.post('/erp/expenses', { description, category: 'travel', amount: 50_000, spentOn: today }), 201);
 
 test('needs a signed-in member, and leaves out parts a role never works in', async () => {
-  expect(await list(worker)).toEqual({ date: today, tasks: { total: 0, items: [] }, followUps: null, approvals: null });
+  expect(await list(worker)).toEqual({ date: today, interviews: null, tasks: { total: 0, items: [] }, followUps: null, approvals: null });
   expect(await list(seller)).toMatchObject({ followUps: { total: 0 }, approvals: null });
   expect(await list(finance)).toMatchObject({ followUps: null, approvals: { total: 0 } });
 });
@@ -121,6 +121,31 @@ test('lists each request only for people who can decide it', async () => {
   expect(await kinds(finance)).toEqual(['expense', 'payroll']);
   // The administrator submitted this payroll, so finance has to approve it.
   expect(await kinds(admin)).toEqual(['leave', 'expense', 'expense']);
+});
+
+test('lists the interviewer’s own interviews of today, and earlier ones without a result', async () => {
+  const { job } = await ok(hr.post('/hr/jobs', { title: 'Designer', openings: 1 }), 201);
+  const schedule = async (name, date, time, who = seller) => {
+    const { candidate } = await ok(hr.post('/hr/candidates', { jobId: job.id, name, email: `${name.toLowerCase()}@candidates.example` }), 201);
+    await ok(hr.post(`/hr/candidates/${candidate.id}/interviews`, { date, time, place: 'Room 2', interviewerId: who.user.id }), 201);
+  };
+  await schedule('Tomorrow', addDays(today, 1), '00:00');
+  expect((await list(seller)).interviews).toBeNull();
+  await schedule('Late', today, '23:59');
+  await schedule('Early', today, '00:00');
+  await schedule('Forgotten', addDays(today, -1), '23:59');
+  await schedule('Other', today, '12:00', worker);
+
+  const { interviews } = await list(seller);
+  expect(interviews.items.map((i) => [i.candidate.name, i.overdue])).toEqual([['Forgotten', true], ['Early', false], ['Late', false]]);
+  // Only what the interviewer needs.
+  expect(interviews.items[0]).toEqual({ id: expect.any(String), at: expect.any(String), place: 'Room 2', candidate: { name: 'Forgotten', resumeUrl: expect.any(String) }, job: 'Designer', overdue: true });
+  expect((await list(worker)).interviews.items.map((i) => i.candidate.name)).toEqual(['Other']);
+  // Arranging interviews does not make them the recruiter's own.
+  expect((await list(hr)).interviews).toBeNull();
+
+  await ok(seller.patch(`/hr/interviews/${interviews.items[0].id}`, { status: 'no_show' }));
+  expect((await list(seller)).interviews.total).toBe(2);
 });
 
 test('the only approver sees their own expense, and other companies see nothing of it', async () => {

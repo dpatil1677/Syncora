@@ -15,21 +15,24 @@ const outcome = z.discriminatedUnion('status', [
   z.object({ status: z.literal('cancelled') }),
 ]);
 
+/** What an interviewer needs for each interview, not the whole application. Soonest first. */
+export async function interviewsFor(filter, limit) {
+  const items = await Interview.find(filter)
+    .sort('at _id')
+    .limit(limit)
+    .populate({ path: 'candidateId', select: 'name resumeUrl jobId', populate: { path: 'jobId', select: 'title' } });
+  return items.map((i) => ({
+    ...presentInterview(i),
+    candidate: { name: i.candidateId.name, resumeUrl: i.candidateId.resumeUrl },
+    job: i.candidateId.jobId.title,
+  }));
+}
+
 const router = Router();
 
-/** Interviews the caller still has to hold or report on. They see what they need, not the whole application. */
+/** Interviews the caller still has to hold or report on. */
 router.get('/', can('hr.self', 'hr.recruit'), async (req, res) => {
-  const items = await Interview.find({ interviewerId: req.auth.user._id, status: 'scheduled' })
-    .sort('at')
-    .limit(50)
-    .populate({ path: 'candidateId', select: 'name resumeUrl jobId', populate: { path: 'jobId', select: 'title' } });
-  res.json({
-    items: items.map((i) => ({
-      ...presentInterview(i),
-      candidate: { name: i.candidateId.name, resumeUrl: i.candidateId.resumeUrl },
-      job: i.candidateId.jobId.title,
-    })),
-  });
+  res.json({ items: await interviewsFor({ interviewerId: req.auth.user._id, status: 'scheduled' }, 50) });
 });
 
 /** The interviewer or a recruiter records what happened. Only a recruiter calls one off. */

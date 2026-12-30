@@ -159,6 +159,38 @@ test('the dashboard lists what is due, and ticking it off can be undone @phone',
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
+test('the dashboard lists today’s interviews and records their result @phone', async ({ page, request }) => {
+  const { email } = await signUp(page);
+  await expect(page.getByText('No follow-ups due today.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Interviews' })).toHaveCount(0);
+
+  // Set up in a session of its own, so the page keeps its sign-in.
+  const { accessToken, user, organization } = await (await request.post('/api/auth/login', { data: { email, password: PASSWORD } })).json();
+  const add = async (path, data) => {
+    const res = await request.post(`/api/hr${path}`, { data, headers: { Authorization: `Bearer ${accessToken}` } });
+    expect(res.status()).toBe(201);
+    return res.json();
+  };
+  const { job } = await add('/jobs', { title: 'Designer', openings: 1 });
+  const { candidate } = await add('/candidates', { jobId: job.id, name: 'Cara Candidate', email: 'cara@example.com' });
+  const date = new Intl.DateTimeFormat('en-CA', { timeZone: organization.settings.timezone }).format(new Date());
+  await add(`/candidates/${candidate.id}/interviews`, { date, time: '11:00', place: 'Room 2', interviewerId: user.id });
+
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Interviews 1' })).toBeVisible();
+  await expect(page.getByText('Room 2')).toBeVisible();
+  await page.getByRole('button', { name: 'Record result for Cara Candidate' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Your recommendation').selectOption({ index: 1 });
+  await dialog.getByLabel('Feedback').fill('Clear answers');
+  await dialog.getByRole('button', { name: 'Save result' }).click();
+  await expect(page.getByText('Result saved', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.reload();
+  await expect(page.getByText('No follow-ups due today.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Interviews' })).toHaveCount(0);
+});
+
 test('leads import from a file and export again', async ({ page }) => {
   await signUp(page);
   await page.goto('/app/crm/leads');

@@ -1,10 +1,11 @@
 import { addDays, startOfDay } from '../../core/money.js';
 import { person } from '../../core/records.js';
-import { Activity, AttendanceCorrection, Expense, Leave, Payroll, Project, Task } from '../../models/index.js';
+import { Activity, AttendanceCorrection, Expense, Interview, Leave, Payroll, Project, Task } from '../../models/index.js';
 import { CLOSED_PROJECT } from '../../models/erp.js';
 import { expensesToDecide } from '../erp/expenses.js';
 import { today } from '../erp/invoice-view.js';
 import { toDecideFilter } from '../hr/access.js';
+import { interviewsFor } from '../hr/interviews.js';
 import { mayApprove } from '../hr/payroll.js';
 
 /** How many of each kind are listed. The total says how many there are. */
@@ -62,6 +63,15 @@ const aboutOf = ({ leadId, dealId, customerId }) => {
   return customerId ? { type: 'customer', id: customerId.id, name: customerId.name } : null;
 };
 
+/** Interviews the caller holds today, and earlier ones still without a result. Null when there are none, as few people hold any. */
+async function dueInterviews(req, date) {
+  const { timezone } = req.auth.organization.settings;
+  const filter = { interviewerId: req.auth.user._id, status: 'scheduled', at: { $lt: startOfDay(addDays(date, 1), timezone) } };
+  const [items, total] = await Promise.all([interviewsFor(filter, SHOWN), Interview.countDocuments(filter)]);
+  const midnight = startOfDay(date, timezone);
+  return total ? { total, items: items.map(({ id, at, place, candidate, job }) => ({ id, at, place, candidate, job, overdue: at < midnight })) } : null;
+}
+
 const waiting = async (Model, filter, refs, present) => {
   if (!filter) return { total: 0, items: [] };
   const [rows, total] = await Promise.all([
@@ -103,10 +113,11 @@ async function approvals(req) {
 export async function todayList(req) {
   const { permissions } = req.auth;
   const date = today(req);
-  const [tasks, followUps, decisions] = await Promise.all([
+  const [interviews, tasks, followUps, decisions] = await Promise.all([
+    permissions.includes('hr.self') || permissions.includes('hr.recruit') ? dueInterviews(req, date) : null,
     permissions.includes('erp.tasks') || permissions.includes('erp.projects') ? dueTasks(req, date) : null,
     permissions.includes('crm.read') ? dueFollowUps(req, date) : null,
     approvals(req),
   ]);
-  return { date, tasks, followUps, approvals: decisions };
+  return { date, interviews, tasks, followUps, approvals: decisions };
 }
